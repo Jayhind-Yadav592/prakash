@@ -3,10 +3,15 @@
 
 {% block content %}
 <!-- Breadcrumb -->
-<div class="text-xs sm:text-sm text-[#52627A] mb-4 sm:mb-6 flex items-center gap-2 font-medium">
+<div class="text-xs sm:text-sm text-[#52627A] mb-4 sm:mb-6 flex items-center flex-wrap gap-2 font-medium">
     <a href="{% url 'catalogue:home' %}" class="hover:text-primary transition font-semibold">Home</a> &gt; 
     <a href="{% url 'catalogue:category_list' %}" class="hover:text-primary transition font-semibold">Health Categories</a> &gt; 
+    {% if condition %}
+    <a href="{% url 'catalogue:category_detail' category.slug %}" class="hover:text-primary transition font-semibold">{{ category.name }}</a> &gt;
+    <span class="text-primary font-bold">{{ condition.name }}</span>
+    {% else %}
     <span class="text-primary font-bold">{{ category.name }}</span>
+    {% endif %}
 </div>
 
 <div class="flex flex-col md:flex-row gap-6 lg:gap-8 items-start">
@@ -143,40 +148,39 @@
                         </span>
                     </div>
                 </div>
-                <p class="text-[#52627A] text-sm sm:text-base mb-4 leading-relaxed font-normal">Explore verified medicines used in the treatment and management of {{ category.name|lower }}. Information provided is for educational and wholesale ordering purposes.</p>
-                
-                <div class="bg-white/95 p-4 rounded-xl border border-[#D9E7F5] backdrop-blur-sm shadow-card inline-flex items-start">
-                    <i class="fas fa-file-medical-alt text-primary mt-1 mr-3 text-lg"></i>
-                    <div class="text-xs sm:text-sm text-[#52627A]">
-                        <strong class="text-[#14233B] font-bold block mb-1 text-sm">About {{ category.name }}</strong>
-                        {{ category.description|default:"Standard therapeutic formulation category encompassing clinically verified pharmaceutical products and dosages." }}
-                    </div>
-                </div>
+                <p class="text-[#52627A] text-sm sm:text-base mb-0 leading-relaxed font-normal">Explore verified medicines used in the treatment and management of {% if condition %}{{ condition.name|lower }} ({{ category.name|lower }}){% else %}{{ category.name|lower }}{% endif %}. Information provided is for educational and wholesale ordering purposes.</p>
             </div>
             <div class="absolute right-0 top-0 bottom-0 w-1/3 hidden md:block opacity-40" style="background-image: url('/media/branding/category_hero.jpg'); background-size: cover; background-position: center; mask-image: linear-gradient(to right, transparent, black); -webkit-mask-image: linear-gradient(to right, transparent, black);">
             </div>
         </div>
-        {% endwith %}
 
         <!-- Related Conditions -->
         {% if conditions %}
         <div class="mb-8">
-            <h2 class="text-xl sm:text-2xl font-extrabold text-[#14233B] mb-4">Related Conditions</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h2 class="text-xl sm:text-2xl font-extrabold text-[#14233B]">Related Conditions</h2>
+                {% if condition %}
+                <a href="{% url 'catalogue:category_detail' category.slug %}" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-primary bg-[#E7F1FC] hover:bg-primary hover:text-white px-3.5 py-1.5 rounded-xl border border-[#D9E7F5] transition">
+                    <i class="fas fa-arrow-left text-xs"></i> View All {{ category.name }} ({{ category.item_count }})
+                </a>
+                {% endif %}
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {% for cond in conditions %}
-                <div class="card p-4 flex items-center border border-[#D9E7F5] rounded-2xl bg-white {% if condition == cond %}border-primary bg-[#E7F1FC]/50{% endif %}">
-                    <div class="w-10 h-10 rounded-xl bg-[#EAF5FF] flex items-center justify-center text-primary mr-3 flex-shrink-0">
-                        <i class="fas fa-ribbon text-base"></i>
+                <a href="{% url 'catalogue:condition_detail' category.slug cond.slug %}" class="card p-4 flex items-center border rounded-2xl transition-all duration-200 hover:shadow-card-hover hover:border-primary/50 hover:-translate-y-0.5 group {% if condition == cond %}border-primary bg-[#E7F1FC]/60 shadow-sm{% else %}border-[#D9E7F5] bg-white{% endif %}">
+                    <div class="w-10 h-10 rounded-xl bg-[#EAF5FF] group-hover:bg-primary group-hover:text-white transition-colors flex items-center justify-center text-primary mr-3 flex-shrink-0 {% if condition == cond %}bg-primary text-white{% endif %}">
+                        <i class="{{ theme.icon }} text-base"></i>
                     </div>
                     <div>
-                        <h4 class="font-bold text-sm sm:text-base text-[#14233B] leading-tight mb-1">{{ cond.name }}</h4>
-                        <a href="{% url 'catalogue:condition_detail' category.slug cond.slug %}" class="text-xs sm:text-sm text-primary font-bold hover:underline">View Medicines &rarr;</a>
+                        <h4 class="font-bold text-sm sm:text-base text-[#14233B] group-hover:text-primary transition-colors leading-tight mb-1">{{ cond.name }}</h4>
+                        <span class="text-xs sm:text-sm text-primary font-bold group-hover:underline">View {% if cond.med_count %}{{ cond.med_count }} {% endif %}Medicines &rarr;</span>
                     </div>
-                </div>
+                </a>
                 {% endfor %}
             </div>
         </div>
         {% endif %}
+        {% endwith %}
 
         <!-- Medicines -->
         <div class="flex justify-between items-center mb-4">
@@ -253,7 +257,6 @@
         
 
     </div>
-</div>
 </div>
 
 <script>

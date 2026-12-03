@@ -278,9 +278,34 @@ def category_list(request):
     categories = get_categories_with_counts()
     return render(request, 'categories.html', {'categories': categories})
 
+def _get_category_conditions(category):
+    """Return category conditions annotated with active medicine counts, omitting empty conditions."""
+    conditions = list(category.conditions.all().order_by('name'))
+    if not conditions:
+        return []
+    cond_ids = [c.id for c in conditions]
+    m2m_pairs = set(
+        Medicine.objects.filter(conditions__id__in=cond_ids, is_active=True)
+        .values_list('conditions__id', 'id')
+    )
+    fk_pairs = set(
+        Medicine.objects.filter(subcategory_id__in=cond_ids, is_active=True)
+        .values_list('subcategory_id', 'id')
+    )
+    counts = {}
+    for cid, mid in (m2m_pairs | fk_pairs):
+        if cid is not None:
+            counts[cid] = counts.get(cid, 0) + 1
+    active_conditions = []
+    for c in conditions:
+        c.med_count = counts.get(c.id, 0)
+        if c.med_count > 0:
+            active_conditions.append(c)
+    return active_conditions
+
 def category_detail(request, slug):
     category = get_object_or_404(HealthCategory, slug=slug)
-    conditions = list(category.conditions.all())
+    conditions = _get_category_conditions(category)
     medicines = Medicine.objects.filter(
         Q(category=category) | Q(categories=category),
         is_active=True
@@ -307,7 +332,8 @@ def condition_detail(request, category_slug, condition_slug):
     category = get_object_or_404(HealthCategory, slug=category_slug)
     condition = get_object_or_404(HealthCondition, slug=condition_slug, category=category)
     medicines = Medicine.objects.filter(
-        conditions=condition, is_active=True
+        Q(conditions=condition) | Q(subcategory=condition),
+        is_active=True
     ).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images').distinct().order_by('name')
     
     paginator = Paginator(medicines, 24)
@@ -319,7 +345,7 @@ def condition_detail(request, category_slug, condition_slug):
     return render(request, 'category_detail.html', {
         'category': category,
         'condition': condition,
-        'conditions': list(category.conditions.all()),
+        'conditions': _get_category_conditions(category),
         'page_obj': page_obj,
         'all_categories': all_categories
     })

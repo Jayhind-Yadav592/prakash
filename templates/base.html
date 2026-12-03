@@ -633,10 +633,10 @@
                 <h4 class="font-bold mb-4 text-base sm:text-lg text-white tracking-wide">Contact Us</h4>
                 <ul class="space-y-2.5 text-sm text-[#EAF3FF]/90 font-medium">
                     <li><a href="tel:+919730318707" class="hover:text-cyan-300 transition flex items-center"><i class="fas fa-phone-alt mr-2 text-cyan-400"></i> +91 97303 18707</a></li>
-                    <li><a href="https://wa.me/918956669024?text=Hello%20PRC%20Surgical,%20I%20have%20an%20inquiry." target="_blank" rel="noopener noreferrer" class="hover:text-cyan-300 transition flex items-center"><i class="fab fa-whatsapp mr-2 text-cyan-400"></i> +91 8956669024 (24/7)</a></li>
-                    <li><a href="mailto:prcsurgical.exports@gmail.com" class="hover:text-cyan-300 transition flex items-center"><i class="fas fa-envelope mr-2 text-cyan-400"></i> prcsurgical.exports@gmail.com</a></li>
-                    <li><span class="flex items-center text-slate-200"><i class="fas fa-clock mr-2 text-cyan-400"></i> Global Pharmaceutical Supply – 24/7</span></li>
-                    <li><a href="https://maps.google.com/?q=Bhiwandi,+Maharashtra+421302,+India" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-300 transition flex items-center"><i class="fas fa-map-marker-alt mr-2 text-cyan-400"></i> Bhiwandi, Maharashtra – 421302, India</a></li>
+                    {% comment %} <li><a href="https://wa.me/918956669024?text=Hello%20PRC%20Surgical,%20I%20have%20an%20inquiry." target="_blank" rel="noopener noreferrer" class="hover:text-cyan-300 transition flex items-center"><i class="fab fa-whatsapp mr-2 text-cyan-400"></i> +91 8956669024 (24/7)</a></li> {% endcomment %}
+                    <li><a href="mailto:prcsurgical.exports@gmail.com" class="hover:text-cyan-300 transition flex items-start"><i class="fas fa-envelope mr-2 mt-1 flex-shrink-0 text-cyan-400"></i> <span>Help | 24×7 Helpdesk - prcsurgical.exports@gmail.com</span></a></li>
+                    <li><span class="flex items-start text-slate-200"><i class="fas fa-industry mr-2 mt-1 flex-shrink-0 text-cyan-400"></i> <span>Wholesale pharmaceuticals &amp; manufacturing</span></span></li>
+                    <li><a href="https://maps.google.com/?q=India" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-300 transition flex items-center"><i class="fas fa-map-marker-alt mr-2 text-cyan-400"></i> India</a></li>
                 </ul>
             </div>
         </div>
@@ -693,16 +693,13 @@
 
     <script>
     function handleGlobalWhatsAppClick() {
-        if (typeof sendMedicineWhatsAppOrder === 'function') {
-            sendMedicineWhatsAppOrder();
-        } else {
-            const pageTitle = document.title || 'PRC SURGICAL Pharmaceutical Catalogue';
-            const pageUrl = window.location.href;
-            const now = new Date();
-            const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-            const refCode = 'MED-GEN-' + Math.floor(100000 + Math.random() * 900000);
-            
-            const message = 
+        const pageTitle = document.title || 'PRC SURGICAL Pharmaceutical Catalogue';
+        const pageUrl = window.location.href;
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const refCode = 'MED-GEN-' + Math.floor(100000 + Math.random() * 900000);
+
+        const message = 
 `🏥 *OFFICIAL B2B INQUIRY | PRC SURGICAL*
 ══════════════════════════════
 📋 *Inquiry Ref:* ${refCode}
@@ -713,9 +710,8 @@
 💬 *Message:*
 Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplies and wholesale distribution. Please connect me with your export desk.`;
 
-            const text = encodeURIComponent(message);
-            window.open(`https://wa.me/919730318707?text=${text}`, '_blank');
-        }
+        const text = encodeURIComponent(message);
+        window.open(`https://wa.me/919730318707?text=${text}`, '_blank');
     }
 
     // Mobile Drawer & Search Bar Controllers
