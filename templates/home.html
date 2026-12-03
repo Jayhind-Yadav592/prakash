@@ -272,7 +272,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 
 <!-- Why Partner With Us (Alternate Section #E7F1FC) -->
-<div class="mb-8 sm:mb-12 md:mb-16 reveal-on-scroll bg-[#E7F1FC] -mx-1 sm:mx-0 p-3.5 sm:p-6 md:p-8 lg:p-10 rounded-2xl sm:rounded-3xl border border-[#D9E7F5]">
+<div class="mb-8 sm:mb-12 md:mb-16 reveal-on-scroll bg-[#E7F1FC] mx-0 p-3.5 sm:p-6 md:p-8 lg:p-10 rounded-2xl sm:rounded-3xl border border-[#D9E7F5]">
     <div class="text-center mb-4 sm:mb-6 md:mb-8">
         <div class="inline-flex items-center gap-1.5 px-3 py-0.5 sm:px-3.5 sm:py-1 rounded-full bg-[#EAF5FF] border border-[#D9E7F5] text-[#0878D1] text-[11px] sm:text-xs font-bold mb-2 shadow-2xs">
             <i class="fas fa-shield-halved text-[11px] sm:text-xs"></i>
@@ -281,14 +281,14 @@ document.addEventListener('DOMContentLoaded', () => {
         <h2 class="text-xl sm:text-3xl lg:text-4xl font-extrabold text-[#14233B] tracking-tight mb-1.5 sm:mb-2">Why Partner With Us</h2>
         <p class="text-slate-700 text-xs sm:text-sm md:text-base max-w-2xl mx-auto leading-relaxed font-normal px-2">Built for pharmacies, hospitals, distributors and healthcare providers needing a dependable wholesale pharma partner.</p>
     </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5 lg:gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-5 lg:gap-6">
         <!-- Card 1: Wide Product Range -->
         <div class="card p-0 overflow-hidden border border-[#D9E7F5] rounded-xl sm:rounded-2xl bg-white hover:shadow-card-hover transition-all duration-300 group hover:-translate-y-1.5 flex flex-col shadow-xs">
-            <div class="relative h-36 sm:h-48 md:h-56 w-full overflow-hidden bg-slate-100">
+            <div class="relative aspect-[16/10] w-full flex-shrink-0 overflow-hidden bg-slate-100">
                 <img src="/media/branding/wide_product_range.jpg" alt="Wide Product Range" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-slate-900/10 to-transparent"></div>
                 <span class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 bg-white/95 backdrop-blur-sm text-primary text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shadow-sm border border-white/60">
-                    <i class="fas fa-boxes-stacked mr-1 sm:mr-1.5 text-cyan-600"></i> 190+ Verified SKUs
+                    <i class="fas fa-boxes-stacked mr-1 sm:mr-1.5 text-cyan-600"></i> {{ stats.sku_count|default:220 }}+ Verified SKUs
                 </span>
             </div>
             <div class="p-3.5 sm:p-5 md:p-6 flex flex-col flex-grow">
@@ -299,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <!-- Card 2: Competitive Bulk Pricing -->
         <div class="card p-0 overflow-hidden border border-[#D9E7F5] rounded-xl sm:rounded-2xl bg-white hover:shadow-card-hover transition-all duration-300 group hover:-translate-y-1.5 flex flex-col shadow-xs">
-            <div class="relative h-36 sm:h-48 md:h-56 w-full overflow-hidden bg-slate-100">
+            <div class="relative aspect-[16/10] w-full flex-shrink-0 overflow-hidden bg-slate-100">
                 <img src="/media/branding/bulk_pricing.jpg" alt="Competitive Bulk Pricing" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-slate-900/10 to-transparent"></div>
                 <span class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 bg-white/95 backdrop-blur-sm text-emerald-800 text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shadow-sm border border-white/60">
@@ -313,8 +313,8 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
 
         <!-- Card 3: Dedicated Account Support -->
-        <div class="card p-0 overflow-hidden border border-[#D9E7F5] rounded-xl sm:rounded-2xl bg-white hover:shadow-card-hover transition-all duration-300 group hover:-translate-y-1.5 flex flex-col sm:col-span-2 lg:col-span-1 shadow-xs">
-            <div class="relative h-36 sm:h-48 md:h-56 w-full overflow-hidden bg-slate-100">
+        <div class="card p-0 overflow-hidden border border-[#D9E7F5] rounded-xl sm:rounded-2xl bg-white hover:shadow-card-hover transition-all duration-300 group hover:-translate-y-1.5 flex flex-col shadow-xs">
+            <div class="relative aspect-[16/10] w-full flex-shrink-0 overflow-hidden bg-slate-100">
                 <img src="/media/branding/dedicated_support.jpg" alt="Dedicated Account Support" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-slate-900/10 to-transparent"></div>
                 <span class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 bg-white/95 backdrop-blur-sm text-purple-800 text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shadow-sm border border-white/60">
@@ -410,21 +410,21 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3.5 md:gap-4">
         {% for category in categories %}
         {% with theme=category.get_ui_theme %}
-        <a href="{% url 'catalogue:category_detail' category.slug %}" class="group bg-white rounded-xl sm:rounded-2xl border border-[#D9E7F5] shadow-card hover:shadow-card-hover hover:border-[#0878D1] transition-all duration-300 hover:-translate-y-1.5 flex flex-col p-2 sm:p-2.5 md:p-3 {{ theme.border_color }}">
+        <a href="{% url 'catalogue:category_detail' category.slug %}" class="group h-full bg-white rounded-xl sm:rounded-2xl border border-[#D9E7F5] shadow-card hover:shadow-card-hover hover:border-[#0878D1] transition-all duration-300 hover:-translate-y-1.5 flex flex-col p-2 sm:p-2.5 md:p-3 {{ theme.border_color }}">
             <!-- Medical Category Visual Image -->
-            <div class="w-full aspect-[4/3] sm:aspect-square rounded-lg sm:rounded-xl overflow-hidden bg-[#F8FBFF] mb-1.5 sm:mb-2.5 relative border border-[#D9E7F5]">
+            <div class="w-full aspect-[4/3] flex-shrink-0 rounded-lg sm:rounded-xl overflow-hidden bg-[#F8FBFF] mb-1.5 sm:mb-2.5 relative border border-[#D9E7F5]">
                 <img src="{{ category.get_image_url }}" alt="{{ category.name }}" class="w-full h-full object-cover select-none group-hover:scale-105 transition-transform duration-500 ease-out" loading="lazy">
             </div>
             
             <!-- Category Title -->
-            <h4 class="font-bold text-xs sm:text-sm text-[#14233B] group-hover:text-[#0878D1] transition-colors leading-snug mb-1.5 min-h-[2rem] sm:min-h-[2.2rem] flex items-center">
+            <h4 class="font-bold text-xs sm:text-sm text-[#14233B] group-hover:text-[#0878D1] transition-colors leading-snug mb-1.5 line-clamp-2 min-h-[2.25rem] sm:min-h-[2.6rem] flex items-center" title="{{ category.name }}">
                 {{ category.name }}
             </h4>
             
             <!-- Product Count + Arrow Pill Row -->
             <div class="mt-auto flex items-center justify-between gap-1 pt-1.5 border-t border-[#D9E7F5]/80">
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold border {{ theme.badge_bg }}">
-                    {{ category.item_count }}+ <span class="hidden xs:inline">Products</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold border whitespace-nowrap {{ theme.badge_bg }}">
+                    {{ category.item_count }}+ <span class="hidden sm:inline ml-0.5">Products</span>
                 </span>
                 <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[10px] sm:text-xs text-primary bg-blue-50 group-hover:bg-primary group-hover:text-white transition-all flex-shrink-0">
                     <i class="fas fa-arrow-right text-[8px] sm:text-[10px]"></i>
@@ -439,7 +439,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 
 <!-- Featured Products (Alternate Section #E7F1FC) -->
-<div class="mb-8 sm:mb-12 md:mb-16 reveal-on-scroll bg-[#E7F1FC] -mx-1 sm:mx-0 p-3 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border border-[#D9E7F5]">
+<div class="mb-8 sm:mb-12 md:mb-16 reveal-on-scroll bg-[#E7F1FC] mx-0 p-3 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border border-[#D9E7F5]">
     <div class="flex justify-between items-end mb-3 sm:mb-6 gap-2">
         <div>
             <div class="inline-flex items-center gap-1.5 px-3 py-0.5 sm:px-3.5 sm:py-1 rounded-full bg-[#EAF5FF] border border-[#D9E7F5] text-[#0878D1] text-[11px] sm:text-xs font-bold mb-1.5 sm:mb-2 shadow-2xs">
@@ -455,22 +455,22 @@ document.addEventListener('DOMContentLoaded', () => {
         </a>
     </div>
 
-    <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3.5 md:gap-4 featured-products-grid">
+    <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5 md:gap-4 featured-products-grid">
         {% for med in featured_medicines %}
         <div class="card card-img-zoom p-2 sm:p-3 md:p-4 flex flex-col h-full group bg-white border border-[#D9E7F5] rounded-xl sm:rounded-2xl shadow-card hover:shadow-card-hover hover:border-[#0878D1] transition-all">
             <!-- Product Image Container -->
-            <div class="h-28 sm:h-36 md:h-44 bg-[#F8FBFF] flex items-center justify-center rounded-lg sm:rounded-xl mb-2 sm:mb-2.5 p-1.5 sm:p-2 overflow-hidden border border-[#D9E7F5]/70 relative">
-                <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}" class="max-h-full max-w-full object-contain select-none group-hover:scale-105 transition-transform duration-300" loading="lazy">
+            <div class="aspect-square w-full flex-shrink-0 bg-[#F8FBFF] flex items-center justify-center rounded-lg sm:rounded-xl mb-2 sm:mb-2.5 p-2 overflow-hidden border border-[#D9E7F5]/70 relative">
+                <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}" class="w-full h-full object-contain select-none group-hover:scale-105 transition-transform duration-300" loading="lazy">
             </div>
             
             <!-- Title -->
-            <h4 class="font-bold text-xs sm:text-sm md:text-base text-[#14233B] mb-1 leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.4rem] group-hover:text-[#0878D1] transition-colors" title="{{ med.name }}">{{ med.name }}</h4>
+            <h4 class="font-bold text-xs sm:text-sm md:text-base text-[#14233B] mb-1.5 leading-snug line-clamp-2 min-h-[2.25rem] sm:min-h-[2.65rem] md:min-h-[2.85rem] group-hover:text-[#0878D1] transition-colors" title="{{ med.name }}">{{ med.name }}</h4>
             
             <!-- Dosage Form Badge -->
-            <div class="text-[10px] sm:text-xs font-bold text-[#0878D1] mb-1 sm:mb-1.5 bg-[#EAF5FF] border border-[#D9E7F5] px-1.5 sm:px-2 py-0.5 rounded-md inline-block w-max">{{ med.form }}</div>
+            <div class="text-[10px] sm:text-xs font-bold text-[#0878D1] mb-1.5 bg-[#EAF5FF] border border-[#D9E7F5] px-1.5 sm:px-2 py-0.5 rounded-md inline-block max-w-full w-max truncate self-start">{{ med.form }}</div>
             
             <!-- Composition (on desktop) -->
-            <div class="text-[11px] sm:text-xs text-[#52627A] mb-1 hidden sm:block leading-tight"><span class="font-bold text-[#14233B]">Composition:</span> <br>{{ med.composition|default:med.generic_name|truncatechars:28 }}</div>
+            <div class="text-[11px] sm:text-xs text-[#52627A] mb-1.5 hidden sm:block leading-tight min-h-[2.1rem] line-clamp-2"><span class="font-bold text-[#14233B]">Composition:</span> {{ med.composition|default:med.generic_name|truncatechars:28 }}</div>
             
             <!-- Manufacturer -->
             <div class="text-[11px] sm:text-xs text-slate-600 mb-2 sm:mb-2.5 font-medium truncate"><span class="font-bold text-[#14233B]">Mfg:</span> {{ med.manufacturer.name|truncatechars:18 }}</div>
@@ -558,7 +558,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 
 <!-- How To Become a Customer (3D Pharmaceutical Background & Glassmorphism Steps) -->
-<div class="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-blue-900/50 shadow-2xl -mx-1 sm:mx-0 p-4 sm:p-8 md:p-12 mb-8 sm:mb-10 reveal-on-scroll bg-slate-950 group">
+<div class="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-blue-900/50 shadow-2xl mx-0 p-4 sm:p-8 md:p-12 mb-8 sm:mb-10 reveal-on-scroll bg-slate-950 group">
     <!-- 3D Background Image Layer -->
     <div class="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
         <img src="{% static 'branding/signup_simple_3d_bg.jpg' %}" alt="3D Pharmaceutical Facility" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out" style="image-rendering: -webkit-optimize-contrast; filter: contrast(1.08) brightness(0.75);">

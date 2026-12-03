@@ -50,19 +50,19 @@
 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 mb-12">
     {% for category in categories %}
     {% with theme=category.get_ui_theme %}
-    <a href="{% url 'catalogue:category_detail' category.slug %}" class="group bg-white rounded-2xl border border-[#D9E7F5] shadow-card hover:shadow-card-hover transition-all duration-300 hover:-translate-y-1.5 flex flex-col p-3.5 sm:p-4 {{ theme.border_color }}">
+    <a href="{% url 'catalogue:category_detail' category.slug %}" class="group h-full bg-white rounded-2xl border border-[#D9E7F5] shadow-card hover:shadow-card-hover transition-all duration-300 hover:-translate-y-1.5 flex flex-col p-3.5 sm:p-4 {{ theme.border_color }}">
         <!-- Medical Category Visual Image -->
-        <div class="w-full aspect-[16/10] sm:aspect-[4/3] rounded-xl overflow-hidden bg-[#F8FBFF] mb-3 sm:mb-3.5 relative border border-[#D9E7F5]">
+        <div class="w-full aspect-[4/3] flex-shrink-0 rounded-xl overflow-hidden bg-[#F8FBFF] mb-3 sm:mb-3.5 relative border border-[#D9E7F5]">
             <img src="{{ category.get_image_url }}" alt="{{ category.name }}" class="w-full h-full object-cover select-none group-hover:scale-105 transition-transform duration-500 ease-out" loading="lazy">
         </div>
         
         <!-- Category Title -->
-        <h3 class="font-bold text-base sm:text-lg text-[#14233B] group-hover:text-primary transition-colors leading-snug mb-1.5">
+        <h3 class="font-bold text-base sm:text-lg text-[#14233B] group-hover:text-primary transition-colors leading-snug mb-1.5 line-clamp-2 min-h-[2.75rem] sm:min-h-[3.25rem] flex items-center" title="{{ category.name }}">
             {{ category.name }}
         </h3>
         
         <!-- Category Description -->
-        <p class="text-xs sm:text-sm text-[#52627A] mb-3 sm:mb-4 line-clamp-2 leading-relaxed flex-grow font-normal">
+        <p class="text-xs sm:text-sm text-[#52627A] mb-3 sm:mb-4 line-clamp-2 min-h-[2.25rem] sm:min-h-[2.5rem] leading-relaxed flex-grow font-normal">
             {{ category.description|default:"Explore certified wholesale medicines and clinical formulations for this therapeutic category." }}
         </p>
         

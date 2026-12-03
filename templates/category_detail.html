@@ -14,13 +14,13 @@
     {% endif %}
 </div>
 
-<div class="flex flex-col md:flex-row gap-6 lg:gap-8 items-start">
+<div class="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
     <!-- Professional Sticky Sidebar -->
-    <aside class="w-full md:w-72 lg:w-80 flex-shrink-0 md:sticky md:top-24 self-start z-10">
-        <div class="space-y-4 max-h-[calc(100vh-7rem)] overflow-y-auto hide-scroll pr-1">
+    <aside class="w-full lg:w-72 xl:w-80 flex-shrink-0 lg:sticky lg:top-24 self-start z-10">
+        <div class="space-y-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto hide-scroll pr-1">
             
-            <!-- Mobile Toggle Wrapper -->
-            <details class="md:hidden bg-white rounded-2xl border border-[#D9E7F5] p-4 shadow-card group" open>
+            <!-- Mobile / Tablet Toggle Wrapper -->
+            <details class="lg:hidden bg-white rounded-2xl border border-[#D9E7F5] p-4 shadow-card group" open>
                 <summary class="flex items-center justify-between cursor-pointer font-extrabold text-base text-[#14233B] list-none">
                     <span class="flex items-center gap-2 text-primary"><i class="fas fa-layer-group"></i> Health Categories ({{ all_categories|length }})</span>
                     <i class="fas fa-chevron-down text-xs text-[#71839B] transition-transform group-open:rotate-180"></i>
@@ -56,7 +56,7 @@
             </details>
 
             <!-- Desktop Category Card -->
-            <div class="hidden md:block card p-4 border border-[#D9E7F5] rounded-2xl bg-white shadow-card">
+            <div class="hidden lg:block card p-4 border border-[#D9E7F5] rounded-2xl bg-white shadow-card">
                 <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-[#D9E7F5]">
                     <h2 class="font-extrabold text-base text-[#14233B] flex items-center gap-2">
                         <i class="fas fa-layer-group text-primary"></i>
@@ -132,11 +132,11 @@
     </aside>
 
     <!-- Main Content -->
-    <div class="flex-grow w-full">
+    <div class="flex-grow min-w-0 w-full">
         {% with theme=category.get_ui_theme %}
         <!-- Category Hero -->
-        <div class="bg-gradient-to-r {{ theme.bg_gradient }} rounded-2xl p-6 sm:p-8 mb-8 border {{ theme.border_color }} flex items-center justify-between shadow-card relative overflow-hidden">
-            <div class="relative z-10 w-full md:w-2/3">
+        <div class="bg-gradient-to-r {{ theme.bg_gradient }} rounded-2xl p-5 sm:p-8 mb-8 border {{ theme.border_color }} flex items-center justify-between shadow-card relative overflow-hidden">
+            <div class="relative z-10 w-full md:w-3/4">
                 <div class="flex items-center mb-4">
                     <div class="w-14 h-14 rounded-2xl {{ theme.icon_bg }} flex items-center justify-center mr-4 shadow-sm">
                         <i class="{{ theme.icon }} text-2xl sm:text-3xl"></i>
@@ -165,13 +165,13 @@
                 </a>
                 {% endif %}
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
                 {% for cond in conditions %}
-                <a href="{% url 'catalogue:condition_detail' category.slug cond.slug %}" class="card p-4 flex items-center border rounded-2xl transition-all duration-200 hover:shadow-card-hover hover:border-primary/50 hover:-translate-y-0.5 group {% if condition == cond %}border-primary bg-[#E7F1FC]/60 shadow-sm{% else %}border-[#D9E7F5] bg-white{% endif %}">
+                <a href="{% url 'catalogue:condition_detail' category.slug cond.slug %}" class="card h-full p-4 flex items-center border rounded-2xl transition-all duration-200 hover:shadow-card-hover hover:border-primary/50 hover:-translate-y-0.5 group {% if condition == cond %}border-primary bg-[#E7F1FC]/60 shadow-sm{% else %}border-[#D9E7F5] bg-white{% endif %}">
                     <div class="w-10 h-10 rounded-xl bg-[#EAF5FF] group-hover:bg-primary group-hover:text-white transition-colors flex items-center justify-center text-primary mr-3 flex-shrink-0 {% if condition == cond %}bg-primary text-white{% endif %}">
                         <i class="{{ theme.icon }} text-base"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <h4 class="font-bold text-sm sm:text-base text-[#14233B] group-hover:text-primary transition-colors leading-tight mb-1">{{ cond.name }}</h4>
                         <span class="text-xs sm:text-sm text-primary font-bold group-hover:underline">View {% if cond.med_count %}{{ cond.med_count }} {% endif %}Medicines &rarr;</span>
                     </div>
@@ -183,7 +183,7 @@
         {% endwith %}
 
         <!-- Medicines -->
-        <div class="flex justify-between items-center mb-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
             <h2 class="text-xl sm:text-2xl font-extrabold text-[#14233B] flex items-center">
                 <i class="fas fa-pills text-primary mr-2"></i> Medicines for {% if condition %}{{ condition.name }}{% else %}{{ category.name }}{% endif %}
             </h2>
@@ -193,23 +193,23 @@
         <!-- Responsive Cards Grid for Category Medicines -->
         <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
             {% for med in page_obj %}
-            <div class="card p-3 sm:p-4 flex flex-col hover:shadow-card-hover transition-all duration-200 border border-[#D9E7F5] rounded-2xl bg-white group hover:border-primary/50 hover:-translate-y-1">
-                <div class="h-32 sm:h-44 bg-[#F8FBFF] flex items-center justify-center rounded-xl mb-3 p-2 overflow-hidden border border-[#D9E7F5] group-hover:bg-white transition-colors">
-                    <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}" class="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" loading="lazy">
+            <div class="card h-full p-2.5 sm:p-4 flex flex-col hover:shadow-card-hover transition-all duration-200 border border-[#D9E7F5] rounded-2xl bg-white group hover:border-primary/50 hover:-translate-y-1">
+                <div class="aspect-square w-full flex-shrink-0 bg-[#F8FBFF] flex items-center justify-center rounded-xl mb-2.5 sm:mb-3 p-2 overflow-hidden border border-[#D9E7F5] group-hover:bg-white transition-colors">
+                    <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}" class="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105" loading="lazy">
                 </div>
                 
-                <div class="flex items-center justify-between gap-1 mb-1.5">
-                    <span class="text-xs font-bold text-primary bg-[#E7F1FC] border border-[#D9E7F5] px-2.5 py-0.5 rounded-full truncate">
+                <div class="flex items-center justify-between gap-1.5 mb-1.5 min-w-0">
+                    <span class="text-[11px] sm:text-xs font-bold text-primary bg-[#E7F1FC] border border-[#D9E7F5] px-2 sm:px-2.5 py-0.5 rounded-full truncate min-w-0">
                         {{ med.form|default:"Medicine" }}
                     </span>
                     {% if med.prescription_required %}
-                    <span class="text-[10px] sm:text-xs text-red-600 font-extrabold bg-red-50 px-2 py-0.5 rounded border border-red-200">Rx</span>
+                    <span class="text-[10px] sm:text-xs text-red-600 font-extrabold bg-red-50 px-2 py-0.5 rounded border border-red-200 flex-shrink-0">Rx</span>
                     {% else %}
-                    <span class="text-[10px] sm:text-xs text-emerald-700 font-extrabold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">OTC</span>
+                    <span class="text-[10px] sm:text-xs text-emerald-700 font-extrabold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex-shrink-0">OTC</span>
                     {% endif %}
                 </div>
 
-                <h4 class="font-bold text-[#14233B] text-sm sm:text-base mb-1.5 leading-snug text-truncate-2 min-h-[2.4rem] group-hover:text-primary transition-colors" title="{{ med.name }}">
+                <h4 class="font-bold text-[#14233B] text-xs sm:text-sm md:text-base mb-1.5 leading-snug text-truncate-2 min-h-[2.25rem] sm:min-h-[2.65rem] md:min-h-[2.85rem] group-hover:text-primary transition-colors" title="{{ med.name }}">
                     {{ med.name }}
                 </h4>
                 
