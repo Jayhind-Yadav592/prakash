@@ -112,7 +112,7 @@ class HealthCategory(models.Model):
                 'icon_bg': 'bg-gradient-to-br from-emerald-100 to-teal-50 text-emerald-700 group-hover:from-emerald-600 group-hover:to-teal-600 group-hover:text-white',
             },
             'surgical-products': {
-                'icon': 'fas fa-scalpel',
+                'icon': 'fas fa-kit-medical',
                 'bg_gradient': 'from-cyan-500/10 via-blue-500/15 to-indigo-500/5',
                 'text_color': 'text-cyan-700',
                 'border_color': 'border-cyan-200/80 group-hover:border-cyan-500',
