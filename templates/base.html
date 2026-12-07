@@ -4,10 +4,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}PRC SURGICAL | Medicine Catalogue{% endblock %}</title>
+    <title>{% block title %}{{ seo_title|default:"PRC SURGICAL | Wholesale Pharmaceutical Exporter" }}{% endblock %}</title>
+    {% if not is_robots_disallowed %}
+    <meta name="description" content="{% block meta_description %}{{ seo_description|default:'Wholesale pharmaceutical exporter from India supplying bulk medicines and surgical supplies to international importers and hospitals.' }}{% endblock %}">
+    {% block extra_robots %}{% if seo_noindex %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+    {% if canonical_url %}<link rel="canonical" href="{% block canonical_url %}{{ canonical_url }}{% endblock %}">{% endif %}
+    <meta property="og:site_name" content="PRC SURGICAL">
+    <meta property="og:type" content="{% block og_type %}{{ seo_og_type|default:'website' }}{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}{{ seo_og_title|default:seo_title|default:'PRC SURGICAL | Wholesale Pharmaceutical Exporter' }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ seo_description|default:'Wholesale pharmaceutical exporter from India supplying bulk medicines and surgical supplies to international importers and hospitals.' }}{% endblock %}">
+    <meta property="og:url" content="{{ canonical_url|default:SITE_BASE_URL }}">
+    <meta property="og:image" content="{% block og_image %}{{ seo_og_image|default:default_og_image }}{% endblock %}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ seo_og_title|default:seo_title|default:'PRC SURGICAL | Wholesale Pharmaceutical Exporter' }}">
+    <meta name="twitter:description" content="{{ seo_description|default:'Wholesale pharmaceutical exporter from India supplying bulk medicines and surgical supplies to international importers and hospitals.' }}">
+    <meta name="twitter:image" content="{{ seo_og_image|default:default_og_image }}">
+    <script type="application/ld+json">{{ org_json_ld }}</script>
+    {% for schema_json in json_ld_list %}{% if schema_json %}
+    <script type="application/ld+json">{{ schema_json }}</script>
+    {% endif %}{% endfor %}
+    {% block extra_json_ld %}{% endblock %}
+    {% endif %}
     <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}?v=2">
     <link rel="icon" type="image/png" href="{% static 'favicon.png' %}?v=2">
     <link rel="apple-touch-icon" href="{% static 'favicon.png' %}?v=2">
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://res.cloudinary.com">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -282,7 +307,7 @@
                     <input type="text" name="q" id="desktopSearchInput" placeholder="Search medicines, symptoms..." 
                            class="w-full bg-[#F8FBFF] hover:bg-[#F0F7FF] focus:bg-white border border-[#D9E7F5] focus:border-[#0878D1] focus:ring-2 focus:ring-[#0878D1]/20 text-[#14233B] placeholder-[#71839B] font-medium rounded-xl py-2 pl-3.5 pr-9 focus:outline-none transition-all text-xs xl:text-sm shadow-2xs"
                            value="{{ request.GET.q }}" autocomplete="off">
-                    <button type="submit" class="absolute right-3 top-2.5 text-slate-400 hover:text-[#0878D1] transition-colors" title="Search">
+                    <button type="submit" class="absolute right-3 top-2.5 text-slate-400 hover:text-[#0878D1] transition-colors" title="Search" aria-label="Search medicines">
                         <i class="fas fa-search text-sm xl:text-base"></i>
                     </button>
                 </form>
@@ -442,7 +467,7 @@
                 <input type="text" name="q" id="mobileSearchInput" placeholder="Search medicines, symptoms, diseases..." 
                        class="w-full bg-[#F8FBFF] border border-[#D9E7F5] text-[#14233B] placeholder-[#71839B] font-medium focus:bg-white focus:border-[#0878D1] rounded-xl py-2.5 pl-4 pr-10 focus:outline-none text-sm"
                        value="{{ request.GET.q }}" autocomplete="off">
-                <button type="submit" class="absolute right-3 top-3 text-[#71839B]" title="Search">
+                <button type="submit" class="absolute right-3 top-3 text-[#71839B]" title="Search" aria-label="Search medicines">
                     <i class="fas fa-search text-base"></i>
                 </button>
             </form>
@@ -465,7 +490,7 @@
                     <div class="text-xs text-cyan-300 font-medium">Wholesale Distribution</div>
                 </div>
             </div>
-            <button id="mobileMenuCloseBtn" class="w-8 h-8 rounded-lg bg-[#1B3654] text-[#EAF3FF] hover:text-white flex items-center justify-center transition-colors">
+            <button id="mobileMenuCloseBtn" class="w-8 h-8 rounded-lg bg-[#1B3654] text-[#EAF3FF] hover:text-white flex items-center justify-center transition-colors" aria-label="Close mobile menu">
                 <i class="fas fa-times text-base"></i>
             </button>
         </div>
@@ -588,16 +613,16 @@
                 </a>
                 <p class="text-sm text-[#EAF3FF]/90 mb-6 leading-relaxed font-normal">Your trusted wholesale pharmaceutical partner delivering verified healthcare products globally.</p>
                 <div class="flex space-x-3">
-                    <a href="https://www.linkedin.com/in/prakash-r-choudhary-b3809527b?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer" title="LinkedIn Profile" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fab fa-linkedin-in text-sm"></i></a>
-                    <a href="https://x.com/PRCSURGICAL" target="_blank" rel="noopener noreferrer" title="X (Twitter) Profile" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fa-brands fa-x-twitter text-sm"></i></a>
-                    <a href="https://www.instagram.com/prc__surgical/" target="_blank" rel="noopener noreferrer" title="Instagram Profile" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fab fa-instagram text-sm"></i></a>
-                    <a href="https://wa.me/919730318707?text=Hello%20PRC%20Surgical,%20I%20have%20an%20export%20inquiry." target="_blank" rel="noopener noreferrer" title="WhatsApp Chat" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fab fa-whatsapp text-sm"></i></a>
+                    <a href="https://www.linkedin.com/in/prakash-r-choudhary-b3809527b?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer" title="LinkedIn Profile" aria-label="LinkedIn Profile" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fab fa-linkedin-in text-sm"></i></a>
+                    <a href="https://x.com/PRCSURGICAL" target="_blank" rel="noopener noreferrer" title="X (Twitter) Profile" aria-label="X (Twitter) Profile" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fa-brands fa-x-twitter text-sm"></i></a>
+                    <a href="https://www.instagram.com/prc__surgical/" target="_blank" rel="noopener noreferrer" title="Instagram Profile" aria-label="Instagram Profile" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fab fa-instagram text-sm"></i></a>
+                    <a href="https://wa.me/919730318707?text=Hello%20PRC%20Surgical,%20I%20have%20an%20export%20inquiry." target="_blank" rel="noopener noreferrer" title="WhatsApp Chat" aria-label="WhatsApp Chat" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fab fa-whatsapp text-sm"></i></a>
                 </div>
             </div>
 
             <!-- Quick Links -->
             <div>
-                <h4 class="font-bold mb-4 text-base sm:text-lg text-white tracking-wide">Quick Links</h4>
+                <h2 class="font-bold mb-4 text-base sm:text-lg text-white tracking-wide">Quick Links</h2>
                 <ul class="space-y-2.5 text-sm text-[#EAF3FF]/90 font-medium">
                     <li><a href="{% url 'catalogue:home' %}" class="hover:text-cyan-300 transition-colors">Home</a></li>
                     <li><a href="{% url 'catalogue:medicine_list' %}" class="hover:text-cyan-300 transition-colors">Medicines</a></li>
@@ -611,7 +636,7 @@
 
             <!-- Health Categories -->
             <div>
-                <h4 class="font-bold mb-4 text-base sm:text-lg text-white tracking-wide">Health Categories</h4>
+                <h2 class="font-bold mb-4 text-base sm:text-lg text-white tracking-wide">Health Categories</h2>
                 <ul class="space-y-2.5 text-sm text-[#EAF3FF]/90 font-medium">
                     <li><a href="{% url 'catalogue:category_detail' slug='cancer' %}" class="hover:text-cyan-300 transition-colors">Cancer Medicines</a></li>
                     <li><a href="{% url 'catalogue:category_detail' slug='orthopedic-products' %}" class="hover:text-cyan-300 transition-colors">Orthopedic Products</a></li>
@@ -626,14 +651,14 @@
 
             <!-- Support & Contact -->
             <div>
-                <h4 class="font-bold mb-4 text-base sm:text-lg text-white tracking-wide">Support</h4>
+                <h2 class="font-bold mb-4 text-base sm:text-lg text-white tracking-wide">Support</h2>
                 <ul class="space-y-2.5 text-sm text-[#EAF3FF]/90 font-medium mb-6">
                     <li><a href="{% url 'catalogue:faq' %}" class="hover:text-cyan-300 transition-colors">FAQ</a></li>
                     <li><a href="{% url 'catalogue:disclaimer' %}" class="hover:text-cyan-300 transition-colors">Disclaimer</a></li>
                     <li><a href="{% url 'catalogue:privacy_policy' %}" class="hover:text-cyan-300 transition-colors">Privacy Policy</a></li>
                     <li><a href="{% url 'catalogue:terms_conditions' %}" class="hover:text-cyan-300 transition-colors">Terms & Conditions</a></li>
                 </ul>
-                <h4 class="font-bold mb-4 text-base sm:text-lg text-white tracking-wide">Contact Us</h4>
+                <h2 class="font-bold mb-4 text-base sm:text-lg text-white tracking-wide">Contact Us</h2>
                 <ul class="space-y-2.5 text-sm text-[#EAF3FF]/90 font-medium">
                     <li><a href="tel:+919730318707" class="hover:text-cyan-300 transition flex items-center"><i class="fas fa-phone-alt mr-2 text-cyan-400"></i> +91 97303 18707</a></li>
                     {% comment %} <li><a href="https://wa.me/918956669024?text=Hello%20PRC%20Surgical,%20I%20have%20an%20inquiry." target="_blank" rel="noopener noreferrer" class="hover:text-cyan-300 transition flex items-center"><i class="fab fa-whatsapp mr-2 text-cyan-400"></i> +91 8956669024 (24/7)</a></li> {% endcomment %}
@@ -643,6 +668,16 @@
                 </ul>
             </div>
         </div>
+        {% if published_regions %}
+        <div class="max-w-7xl mx-auto px-4 md:px-8 mt-8 pt-6 border-t border-[#D9E7F5]/15">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-300 mb-3">Export Regions</h2>
+            <div class="flex flex-wrap gap-x-5 gap-y-2 text-xs sm:text-sm text-[#EAF3FF]/90 font-medium">
+                {% for reg in published_regions %}
+                <a href="{% url 'catalogue:region_detail' reg.slug %}" class="hover:text-cyan-300 transition-colors">{{ reg.region_name }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
         <div class="border-t border-[#D9E7F5]/15 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs sm:text-sm text-[#EAF3FF]/70 font-medium gap-3">
             <div>
                 &copy; 2024 <span class="notranslate" translate="no">PRC SURGICAL</span> Wholesale Distribution. All rights reserved.
@@ -686,13 +721,13 @@
     </nav>
 
     <!-- Smart Floating WhatsApp Button (Positioned safely above mobile bar on phones) -->
-    <a href="javascript:void(0)" onclick="handleGlobalWhatsAppClick()" class="fixed bottom-20 md:bottom-6 right-3 sm:right-4 md:right-6 bg-[#25D366] text-white w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center shadow-xl hover:bg-[#128C7E] hover:scale-110 transition-all z-40 group border-2 border-white" style="bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));" title="Chat on WhatsApp">
+    <button type="button" onclick="handleGlobalWhatsAppClick()" aria-label="Chat on WhatsApp" class="fixed bottom-20 md:bottom-6 right-3 sm:right-4 md:right-6 bg-[#25D366] text-white w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center shadow-xl hover:bg-[#128C7E] hover:scale-110 transition-all z-40 group border-2 border-white cursor-pointer" style="bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));" title="Chat on WhatsApp">
         <i class="fab fa-whatsapp text-2xl md:text-3xl"></i>
         <span class="hidden md:flex absolute right-16 bg-white text-gray-800 text-xs font-bold px-3 py-1.5 rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap border border-gray-100 pointer-events-none items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-[#25D366] inline-block animate-pulse"></span>
             Order & Inquire on WhatsApp
         </span>
-    </a>
+    </button>
 
     <script>
     function handleGlobalWhatsAppClick() {
@@ -877,10 +912,12 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
             if (hasMeds) {
                 html += `<div class="p-1.5">`;
                 data.medicines.forEach(m => {
+                    const safeUrl = sanitizeNavUrl(m.url);
+                    const safeImg = sanitizeImgUrl(m.image_url);
                     html += `
-                        <a href="${m.url}" class="flex items-center gap-3 p-2.5 hover:bg-slate-100 rounded-xl transition group">
+                        <a href="${escapeHtml(safeUrl)}" class="flex items-center gap-3 p-2.5 hover:bg-slate-100 rounded-xl transition group">
                             <div class="w-11 h-11 bg-white rounded-lg p-1 flex items-center justify-center flex-shrink-0 border border-slate-200 shadow-sm overflow-hidden">
-                                ${m.image_url ? `<img src="${m.image_url}" alt="${escapeHtml(m.name)}" class="max-h-full max-w-full object-contain">` : `<i class="fas fa-pills text-slate-400 text-base"></i>`}
+                                ${safeImg ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(m.name)}" class="max-h-full max-w-full object-contain">` : `<i class="fas fa-pills text-slate-400 text-base"></i>`}
                             </div>
                             <div class="flex-grow min-w-0">
                                 <div class="font-bold text-sm text-slate-900 group-hover:text-primary transition truncate">${escapeHtml(m.name)}</div>
@@ -902,14 +939,14 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
                     <div class="flex flex-wrap gap-2">`;
                 if (hasCats) {
                     data.categories.forEach(c => {
-                        html += `<a href="${c.url}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-slate-300 text-primary hover:bg-primary hover:text-white text-xs font-bold transition shadow-sm">
+                        html += `<a href="${escapeHtml(sanitizeNavUrl(c.url))}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-slate-300 text-primary hover:bg-primary hover:text-white text-xs font-bold transition shadow-sm">
                             <i class="fas fa-folder-open text-xs"></i> ${escapeHtml(c.name)}
                         </a>`;
                     });
                 }
                 if (hasConds) {
                     data.conditions.forEach(cond => {
-                        html += `<a href="${cond.url}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-slate-300 text-teal-800 hover:bg-teal-700 hover:text-white text-xs font-bold transition shadow-sm">
+                        html += `<a href="${escapeHtml(sanitizeNavUrl(cond.url))}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-slate-300 text-teal-800 hover:bg-teal-700 hover:text-white text-xs font-bold transition shadow-sm">
                             <i class="fas fa-heartbeat text-xs"></i> ${escapeHtml(cond.name)}
                         </a>`;
                     });
@@ -930,6 +967,24 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
         function escapeHtml(str) {
             if (!str) return '';
             return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+        }
+
+        function sanitizeNavUrl(url) {
+            if (!url || typeof url !== 'string') return '#';
+            const trimmed = url.trim();
+            if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
+                return trimmed;
+            }
+            return '#';
+        }
+
+        function sanitizeImgUrl(url) {
+            if (!url || typeof url !== 'string') return '';
+            const trimmed = url.trim();
+            if ((trimmed.startsWith('/media/') || trimmed.startsWith('/static/') || trimmed.startsWith('https://')) && !trimmed.startsWith('//')) {
+                return trimmed;
+            }
+            return '';
         }
 
         setupLiveSearch('desktopSearchInput', 'desktopSearchSuggestions');
@@ -1061,6 +1116,6 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
         applySavedLanguage();
     });
     </script>
-    <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+    <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
 </html>

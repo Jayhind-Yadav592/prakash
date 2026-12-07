@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Certified Quality Standards & Regulatory Compliance | PRC SURGICAL{% endblock %}
+{% block title %}{{ seo_title|default:"WHO-GMP Quality & Export Compliance | PRC SURGICAL" }}{% endblock %}
 
 {% block content %}
 <div class="max-w-6xl mx-auto py-4 sm:py-8 px-2 sm:px-4">
@@ -21,7 +21,7 @@
                 Certified Quality Standards
             </h1>
             <p class="text-xs sm:text-base md:text-lg text-slate-200 leading-relaxed font-normal mb-5 sm:mb-6">
-                Strict adherence to Current Good Manufacturing Practices (cGMP), World Health Organization (WHO) prequalification benchmarks, and comprehensive multi-tier laboratory testing to guarantee 100% therapeutic potency and patient safety across all global supply consignments.
+                Strict adherence to Current Good Manufacturing Practices (cGMP), World Health Organization (WHO-GMP) sourcing frameworks, and comprehensive multi-tier laboratory testing to support consistent product quality and documented batch specifications across international consignments.
             </p>
             <div class="flex flex-wrap items-center gap-2.5 sm:gap-4 text-xs sm:text-sm">
                 <a href="#gmp" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-bold border border-white/20 transition-all inline-flex items-center gap-1.5 active:scale-95">
@@ -73,7 +73,7 @@
                     </h2>
                 </div>
                 <span class="text-xs font-bold bg-[#EAF5FF] text-primary px-3 py-1.5 rounded-xl border border-[#D9E7F5] self-start md:self-auto">
-                    <i class="fas fa-check-double mr-1"></i> Schedule M & ISO 9001 Compliant
+                    <i class="fas fa-check-double mr-1"></i> WHO-GMP & Schedule M Compliant
                 </span>
             </div>
 
@@ -84,7 +84,7 @@
 
             <!-- Clinical Overview Paragraph -->
             <p class="text-xs sm:text-sm md:text-base text-[#52627A] leading-relaxed font-medium mb-6">
-                All pharmaceutical manufacturing facilities partner with Current Good Manufacturing Practices (cGMP), Schedule M, and European EMA guidelines. This comprehensive regulatory framework ensures that every therapeutic compound is synthesized, formulated, tableted, and packaged under sterile, automated cleanroom conditions, guaranteeing zero batch-to-batch variation.
+                All pharmaceutical products are sourced from partner manufacturing facilities operating under Current Good Manufacturing Practices (cGMP) and Schedule M regulatory frameworks. This disciplined production environment ensures that formulations are manufactured, tableted, and packaged under sterile cleanroom conditions with documented batch-level analytical testing.
             </p>
 
             <!-- 4 Feature Highlights Grid -->
@@ -149,7 +149,7 @@
                         <span>International Procurement & Distribution Standard</span>
                     </div>
                     <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#14233B] tracking-tight">
-                        WHO Certified & Prequalified Norms
+                        WHO-GMP Sourcing Standards &amp; Norms
                     </h2>
                 </div>
                 <span class="text-xs font-bold bg-[#EAF5FF] text-primary px-3 py-1.5 rounded-xl border border-[#D9E7F5] self-start md:self-auto">
@@ -159,12 +159,12 @@
 
             <!-- Banner Visual Image -->
             <div class="relative w-full aspect-[16/9] max-h-80 sm:max-h-96 rounded-2xl overflow-hidden border border-[#D9E7F5] bg-slate-50 mb-6 shadow-sm">
-                <img src="{% static 'branding/who_certified.jpg' %}" alt="WHO Certified Global Standards" class="w-full h-full object-cover">
+                <img src="{% static 'branding/who_certified.jpg' %}" alt="WHO-GMP Global Standards" class="w-full h-full object-cover">
             </div>
 
             <!-- Clinical Overview Paragraph -->
             <p class="text-xs sm:text-sm md:text-base text-[#52627A] leading-relaxed font-medium mb-6">
-                Our portfolio includes medicines adhering to World Health Organization (WHO) Technical Report Series benchmarks. This prequalification status satisfies international regulatory criteria for procurement by institutional bodies, government health ministries, and global humanitarian organizations across more than 50 countries.
+                Our export catalog includes formulations sourced from WHO-GMP certified manufacturers adhering to World Health Organization (WHO) Technical Report Series benchmarks, supporting procurement documentation requirements for licensed international importers, distributors, and hospital buyers worldwide.
             </p>
 
             <!-- 4 Feature Highlights Grid -->
@@ -322,17 +322,17 @@
                         <td class="p-3 sm:p-4">Sterile Cleanrooms, Process Validation & HEPA Filtration</td>
                         <td class="p-3 sm:p-4 text-center">
                             <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                                <i class="fas fa-check-circle text-xs"></i> 100% Certified
+                                <i class="fas fa-check-circle text-xs"></i> WHO-GMP Sourced
                             </span>
                         </td>
                     </tr>
                     <tr class="hover:bg-[#F8FBFF] transition-colors">
                         <td class="p-3 sm:p-4 font-bold text-[#14233B]">Good Distribution Practices (GDP)</td>
-                        <td class="p-3 sm:p-4">WHO TRS 957 / ISO 13485</td>
+                        <td class="p-3 sm:p-4">WHO TRS 957</td>
                         <td class="p-3 sm:p-4">Cold-Chain Storage (2°C–8°C), Ambient (15°C–25°C) & Traceability</td>
                         <td class="p-3 sm:p-4 text-center">
                             <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                                <i class="fas fa-check-circle text-xs"></i> 100% Compliant
+                                <i class="fas fa-check-circle text-xs"></i> Verified Protocol
                             </span>
                         </td>
                     </tr>

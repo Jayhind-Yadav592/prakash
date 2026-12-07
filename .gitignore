@@ -1,6 +1,14 @@
 *.pyc
 __pycache__/
 .env
+.env.*
+!.env.example
 cloudflared.exe
 *.log
+*.enc
+*.key
+*.pem
+logs/
+backups/
+db.sqlite3-journal
 media/category_images_backup_pre_repair/

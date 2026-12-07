@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.utils.text import slugify
 
@@ -230,7 +231,11 @@ class HealthCategory(models.Model):
         return self.conditions.count() or 5
 
     def get_image_url(self):
-        """Returns the dedicated medical visual image for this category."""
+        """Returns the dedicated medical visual image for this category without 404ing on missing files."""
+        import os
+        from django.conf import settings
+        from django.templatetags.static import static
+
         slug = (self.slug or slugify(self.name)).lower()
         mapping = {
             'cancer': 'cancer.webp',
@@ -261,7 +266,10 @@ class HealthCategory(models.Model):
             'surgical-products': 'surgical-products.webp',
         }
         filename = mapping.get(slug, f"{slug}.webp")
-        return f"/static/images/health-categories/{filename}"
+        disk_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'health-categories', filename)
+        if os.path.isfile(disk_path):
+            return static(f"images/health-categories/{filename}")
+        return static("branding/health_categories_hero.jpg")
 
     @property
     def image_url(self):
@@ -326,17 +334,37 @@ class HealthCondition(models.Model):
         return self.name
 
 def resolve_media_url(img_field):
-    """Safely resolves media url whether stored locally, on Cloudinary, or as a direct CDN/external URL."""
+    """Safely resolves media URL (HTTPS, /media/, or /static/) while rejecting dangerous schemes."""
     if not img_field:
         return ""
     img_str = str(img_field).strip()
-    if not img_str:
+    if not img_str or any(c in img_str for c in ('\x00', '\r', '\n')):
         return ""
-    if img_str.startswith('http://') or img_str.startswith('https://'):
+    lower = img_str.lower()
+    if lower.startswith(('javascript:', 'vbscript:', 'data:')):
+        return ""
+    if lower.startswith('https://') or img_str.startswith('/media/') or img_str.startswith('/static/'):
         return img_str
-    if img_str.startswith('/media/'):
-        return img_str
-    return f"/media/{img_str}"
+    if lower.startswith('http://'):
+        return ""
+    clean_rel = img_str.lstrip('/')
+    if '..' in clean_rel:
+        return ""
+    return f"/media/{clean_rel}"
+
+
+def _resolve_existing_media_url(img_field):
+    """Return resolved image URL if remote (`https://`) or actually present on local disk."""
+    url = resolve_media_url(img_field)
+    if not url:
+        return ""
+    if url.startswith('/media/'):
+        import os
+        from django.conf import settings
+        rel = url[len('/media/'):].lstrip('/')
+        if not os.path.isfile(os.path.join(settings.MEDIA_ROOT, rel)):
+            return ""
+    return url
 
 
 class Medicine(models.Model):
@@ -388,6 +416,7 @@ class Medicine(models.Model):
     
     is_featured = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
+    is_indexable = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -407,18 +436,18 @@ class Medicine(models.Model):
         if hasattr(self, '_prefetched_objects_cache') and 'images' in self._prefetched_objects_cache:
             for first_img in self.images.all():
                 if getattr(first_img, 'is_primary', False) and first_img.image:
-                    url = resolve_media_url(first_img.image)
+                    url = _resolve_existing_media_url(first_img.image)
                     if url:
                         return url
             for first_img in self.images.all():
                 if first_img.image:
-                    url = resolve_media_url(first_img.image)
+                    url = _resolve_existing_media_url(first_img.image)
                     if url:
                         return url
         else:
             first_img = self.images.filter(is_primary=True).first() or self.images.first()
             if first_img and first_img.image:
-                url = resolve_media_url(first_img.image)
+                url = _resolve_existing_media_url(first_img.image)
                 if url:
                     return url
 
@@ -426,13 +455,13 @@ class Medicine(models.Model):
         if hasattr(self, '_prefetched_objects_cache') and 'category_image_assets' in self._prefetched_objects_cache:
             for direct_asset in self.category_image_assets.all():
                 if direct_asset.is_active and direct_asset.image:
-                    url = resolve_media_url(direct_asset.image)
+                    url = _resolve_existing_media_url(direct_asset.image)
                     if url:
                         return url
         else:
             direct_asset = self.category_image_assets.filter(is_active=True).first()
             if direct_asset and direct_asset.image:
-                url = resolve_media_url(direct_asset.image)
+                url = _resolve_existing_media_url(direct_asset.image)
                 if url:
                     return url
 
@@ -463,10 +492,15 @@ class Medicine(models.Model):
                 fn_lower = cat_img.file_name.lower()
                 if any(kw in fn_lower for kw in med_keywords):
                     if cat_img.image:
-                        return resolve_media_url(cat_img.image)
+                        url = _resolve_existing_media_url(cat_img.image)
+                        if url:
+                            return url
 
-        # Fallback to empty string if no authentic matching image found (never show wrong drug image)
-        return ""
+        # Fallback to validated category asset or default branding visual to prevent broken <img> tags
+        if cat_to_check:
+            return cat_to_check.get_image_url()
+        from django.templatetags.static import static
+        return static('branding/wide_product_range.jpg')
 
     def __str__(self):
         return self.name
@@ -478,3 +512,98 @@ class MedicineImage(models.Model):
 
     def __str__(self):
         return f"Image for {self.medicine.name}"
+
+
+class UserSecurityProfile(models.Model):
+    """Stores RBAC role, encrypted TOTP 2FA state, recovery codes, and brute-force lockout telemetry."""
+
+    ROLE_CHOICES = [
+        ('viewer', 'Catalog Viewer (Read-Only)'),
+        ('catalog_editor', 'Catalog Editor'),
+        ('superadmin', 'Super Administrator'),
+    ]
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='security_profile',
+    )
+    role = models.CharField(max_length=24, choices=ROLE_CHOICES, default='viewer', db_index=True)
+    totp_secret_encrypted = models.TextField(blank=True)
+    totp_enabled = models.BooleanField(default=False)
+    last_totp_step = models.BigIntegerField(null=True, blank=True)
+    backup_codes_hashes = models.JSONField(default=list, blank=True)
+    failed_login_count = models.PositiveIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
+    last_login_ip = models.CharField(max_length=64, blank=True)
+    last_user_agent_hash = models.CharField(max_length=64, blank=True)
+    last_login_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user.username} ({self.role}, 2FA={'ON' if self.totp_enabled else 'OFF'})"
+
+
+class SecurityAuditLog(models.Model):
+    """Immutable audit trail for authentication, RBAC denials, uploads, and security events."""
+
+    SEVERITY_CHOICES = [
+        ('INFO', 'Info'),
+        ('WARNING', 'Warning'),
+        ('CRITICAL', 'Critical'),
+    ]
+
+    event_type = models.CharField(max_length=50, db_index=True)
+    severity = models.CharField(max_length=16, choices=SEVERITY_CHOICES, default='INFO', db_index=True)
+    username = models.CharField(max_length=150, blank=True, db_index=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='security_audit_logs',
+    )
+    ip_address = models.CharField(max_length=64, blank=True, db_index=True)
+    cf_ray = models.CharField(max_length=64, blank=True)
+    user_agent = models.CharField(max_length=300, blank=True)
+    path = models.CharField(max_length=300, blank=True)
+    details = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"[{self.severity}] {self.event_type} ({self.username or 'anon'}) @ {self.created_at}"
+
+
+class RegionLandingPage(models.Model):
+    """
+    Draft-gated international B2B export landing page for target procurement regions.
+    Remains draft (`is_published=False`) until reviewed and published from Admin.
+    """
+
+    slug = models.SlugField(max_length=120, unique=True)
+    region_name = models.CharField(max_length=120)
+    target_countries = models.CharField(max_length=255, blank=True)
+    title = models.CharField(max_length=120)
+    meta_description = models.CharField(max_length=160)
+    hero_heading = models.CharField(max_length=160)
+    intro_copy = models.TextField()
+    catalog_focus = models.TextField()
+    export_process = models.TextField()
+    compliance_notes = models.TextField()
+    is_published = models.BooleanField(default=False, db_index=True)
+    display_order = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['display_order', 'region_name']
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        return reverse('catalogue:region_detail', kwargs={'slug': self.slug})
+
+    def __str__(self):
+        status = 'Published' if self.is_published else 'Draft'
+        return f"{self.region_name} ({status})"

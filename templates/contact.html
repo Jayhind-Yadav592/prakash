@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Contact & Wholesale Inquiry | PRC SURGICAL Wholesale Pharmaceutical Distribution{% endblock %}
+{% block title %}{{ seo_title|default:"Bulk Medicine Export Inquiry & Contact | PRC SURGICAL" }}{% endblock %}
 
 {% block hero %}
 <!-- Full-Width 3D Pharmaceutical Hero Banner (Full Width, Compact Height, Minimal Top Gap) -->
@@ -132,31 +132,40 @@
                 <h2 class="text-xl sm:text-2xl font-extrabold text-[#14233B] mb-5 flex items-center gap-2">
                     <i class="fas fa-file-invoice text-primary text-xl"></i> Send Inquiry / Request B2B Quote
                 </h2>
-                <form action="#" method="POST" class="space-y-4 sm:space-y-5">
+                {% if messages %}
+                <div class="mb-4 space-y-2">
+                    {% for message in messages %}
+                    <div class="p-3 rounded-xl text-xs sm:text-sm font-semibold {% if message.tags == 'error' %}bg-rose-50 text-rose-800 border border-rose-200{% elif message.tags == 'success' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% else %}bg-blue-50 text-blue-800 border border-blue-200{% endif %}">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <form action="{% url 'catalogue:contact' %}" method="POST" class="space-y-4 sm:space-y-5">
                     {% csrf_token %}
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Your Full Name <span class="text-red-500">*</span></label>
-                            <input type="text" required placeholder="e.g. Dr. John Doe / Procurement Manager" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+                            <input type="text" name="name" maxlength="120" value="{{ form_data.name|default:'' }}" required placeholder="e.g. Dr. John Doe / Procurement Manager" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
                         </div>
                         <div>
                             <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Business Email Address <span class="text-red-500">*</span></label>
-                            <input type="email" required placeholder="procurement@hospital.com" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+                            <input type="email" name="email" maxlength="180" value="{{ form_data.email|default:'' }}" required placeholder="procurement@hospital.com" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Phone / WhatsApp Number <span class="text-red-500">*</span></label>
-                            <input type="tel" required placeholder="+91 ..." class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+                            <input type="tel" name="phone" maxlength="40" value="{{ form_data.phone|default:'' }}" required placeholder="+91 ..." class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
                         </div>
                         <div>
                             <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Product Name / Molecule <span class="text-red-500">*</span></label>
-                            <input type="text" required placeholder="e.g. Bulk Retinol Tablets / Paracetamol" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+                            <input type="text" name="product" maxlength="180" value="{{ form_data.product|default:'' }}" required placeholder="e.g. Bulk Retinol Tablets / Paracetamol" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
                         </div>
                     </div>
                     <div>
                         <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Message & Required Quantity <span class="text-red-500">*</span></label>
-                        <textarea rows="4" required placeholder="Specify medicine name, required dosage (mg/ml), estimated batch quantities, and destination port/city..." class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs leading-relaxed placeholder:text-[#71839B]"></textarea>
+                        <textarea name="message" maxlength="3000" rows="4" required placeholder="Specify medicine name, required dosage (mg/ml), estimated batch quantities, and destination port/city..." class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs leading-relaxed placeholder:text-[#71839B]">{{ form_data.message|default:'' }}</textarea>
                     </div>
                     <button type="submit" class="btn-primary w-full sm:w-auto px-8 py-3.5 text-sm sm:text-base font-bold rounded-xl shadow-sm hover:shadow flex items-center justify-center gap-2">
                         <i class="fas fa-paper-plane"></i> Submit Formal Inquiry

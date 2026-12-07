@@ -4,12 +4,16 @@ from . import dashboard_views
 app_name = 'dashboard'
 
 urlpatterns = [
-    # Authentication
+    # Authentication & 2FA
     path('login/', dashboard_views.dashboard_login, name='login'),
+    path('2fa/verify/', dashboard_views.dashboard_two_factor_verify, name='two_factor_verify'),
     path('logout/', dashboard_views.dashboard_logout, name='logout'),
 
     # Dashboard Overview
     path('', dashboard_views.dashboard_home, name='home'),
+
+    # Security, 2FA Enrollment, RBAC & Audit Center
+    path('security/', dashboard_views.dashboard_security_settings, name='security_settings'),
 
     # Medicines
     path('medicines/', dashboard_views.dashboard_medicine_list, name='medicine_list'),

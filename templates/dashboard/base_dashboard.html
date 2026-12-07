@@ -112,6 +112,13 @@
                 <span>Health Categories</span>
             </a>
 
+            <div class="px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Security & Access</div>
+
+            <a href="{% url 'dashboard:security_settings' %}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {% if nav_active == 'security' %}bg-[#0878D1] text-white shadow-md{% else %}text-slate-300 hover:bg-slate-800/80 hover:text-white{% endif %}">
+                <i class="fas fa-shield-halved w-5 text-center text-base {% if nav_active == 'security' %}text-white{% else %}text-emerald-400{% endif %}"></i>
+                <span>Security &amp; 2FA</span>
+            </a>
+
             <div class="px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Quick Links</div>
 
             <a href="{% url 'catalogue:home' %}" target="_blank" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800/80 hover:text-white transition group">
@@ -145,9 +152,12 @@
                         </span>
                     </div>
                 </div>
-                <a href="{% url 'dashboard:logout' %}" title="Logout" class="p-2 text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 rounded-lg transition" aria-label="Logout">
-                    <i class="fas fa-sign-out-alt text-sm"></i>
-                </a>
+                <form method="POST" action="{% url 'dashboard:logout' %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" title="Logout" class="p-2 text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 rounded-lg transition cursor-pointer" aria-label="Logout">
+                        <i class="fas fa-sign-out-alt text-sm"></i>
+                    </button>
+                </form>
             </div>
         </div>
     </aside>

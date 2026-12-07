@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Frequently Asked Questions (FAQ) | PRC SURGICAL Export Desk{% endblock %}
+{% block title %}{{ seo_title|default:"International Pharma Export FAQs | PRC SURGICAL" }}{% endblock %}
 
 {% block hero %}
 <!-- Full-Width Sleek Compact Hero Banner (Edge-to-Edge) -->
@@ -193,7 +193,7 @@
                 <i class="fas fa-chevron-down text-xs sm:text-sm text-primary transition-transform duration-300 flex-shrink-0"></i>
             </button>
             <div class="faq-content hidden px-5 sm:px-6 pb-5 pt-2 text-xs sm:text-sm text-[#52627A] font-medium leading-relaxed border-t border-[#F0F5FA] bg-[#FAFDFE]">
-                Product listings on our website are for general information only and do not guarantee regulatory approval in any specific country. Buyers must independently verify that a product is permitted for import and use under the rules of their own country's drug regulatory authority.
+                Product listings on our website are for general information only and do not warrant regulatory approval in any specific country. Buyers must independently verify that a product is permitted for import and use under the rules of their own country's drug regulatory authority.
             </div>
         </div>
 

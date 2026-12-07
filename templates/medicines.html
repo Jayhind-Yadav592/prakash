@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}All Medicines | PRC SURGICAL Wholesale Distribution{% endblock %}
+{% block title %}{{ seo_title|default:"Bulk Medicine Supplier & Wholesale Catalog | PRC SURGICAL" }}{% endblock %}
 
 {% block content %}
 <!-- Breadcrumb -->
@@ -28,7 +28,7 @@
                 <i class="fas fa-filter text-sm"></i>
             </div>
             <div>
-                <h2 id="filterDrawerTitle" class="font-extrabold text-base text-[#14233B]">Product Filters</h2>
+                <p id="filterDrawerTitle" class="font-extrabold text-base text-[#14233B]">Product Filters</p>
                 <p class="text-[11px] text-[#52627A]">Refine wholesale catalog</p>
             </div>
         </div>
@@ -51,7 +51,7 @@
 
             <!-- Catalog Section Navigation -->
             <div>
-                <h3 class="font-bold text-xs text-[#52627A] uppercase tracking-wider mb-2">Catalog Section</h3>
+                <p class="font-bold text-xs text-[#52627A] uppercase tracking-wider mb-2">Catalog Section</p>
                 <div class="grid grid-cols-2 gap-2">
                     <a href="{% url 'catalogue:medicine_list' %}" class="flex items-center justify-between p-2.5 rounded-xl text-xs font-bold bg-[#E7F1FC] text-[#0878D1] border border-[#0878D1]/30">
                         <span class="flex items-center gap-1.5 truncate"><i class="fas fa-pills text-primary"></i> All Medicines</span>
@@ -115,7 +115,7 @@
                 <i class="fas fa-boxes-stacked"></i>
                 <span>Wholesale Logistics</span>
             </div>
-            <h4 class="font-bold text-sm text-white mb-1 leading-snug">Bulk Sourcing & Export Desk</h4>
+            <p class="font-bold text-sm text-white mb-1 leading-snug">Bulk Sourcing & Export Desk</p>
             <p class="text-xs text-slate-200 mb-3 leading-relaxed font-normal">Direct manufacturer contracting with full batch COA compliance and fast worldwide dispatch.</p>
             <a href="{% url 'catalogue:contact' %}" class="w-full btn-primary text-xs py-2 text-center block bg-gradient-to-r from-[#0878D1] to-[#2D9CDB] hover:from-[#065A9E] hover:to-[#0878D1] text-slate-950 font-bold rounded-xl shadow-xs">
                 Request B2B Quote &rarr;
@@ -151,10 +151,10 @@
                 
                 <!-- Filter Header -->
                 <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#D9E7F5]">
-                    <h2 class="font-extrabold text-base sm:text-lg text-[#14233B] flex items-center gap-2">
+                    <p class="font-extrabold text-base sm:text-lg text-[#14233B] flex items-center gap-2">
                         <i class="fas fa-filter text-primary"></i>
                         <span>Product Filters</span>
-                    </h2>
+                    </p>
                     {% if active_filters_count > 0 %}
                     <a href="{% url 'catalogue:medicine_list' %}" class="text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 px-3 py-1 rounded-full border border-rose-200 inline-flex items-center gap-1.5 transition">
                         <i class="fas fa-times-circle text-xs"></i> Reset
@@ -164,7 +164,7 @@
 
                 <!-- Category Switcher Tabs -->
                 <div class="mb-5">
-                    <h3 class="font-bold text-xs text-[#52627A] uppercase tracking-wider mb-2">Catalog Section</h3>
+                    <p class="font-bold text-xs text-[#52627A] uppercase tracking-wider mb-2">Catalog Section</p>
                     <div class="space-y-2">
                         <a href="{% url 'catalogue:medicine_list' %}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#E7F1FC] text-[#0878D1] border border-[#D9E7F5] transition">
                             <span class="flex items-center gap-2"><i class="fas fa-pills text-primary"></i> All Medicines</span>
@@ -239,7 +239,7 @@
                     <i class="fas fa-boxes-stacked"></i>
                     <span>Wholesale Logistics</span>
                 </div>
-                <h3 class="font-bold text-base text-white mb-1.5 leading-snug">Bulk Sourcing & Export Desk</h3>
+                <p class="font-bold text-base text-white mb-1.5 leading-snug">Bulk Sourcing & Export Desk</p>
                 <p class="text-xs sm:text-sm text-slate-200 mb-3.5 leading-relaxed font-normal">Direct manufacturer contracting with full batch COA compliance and fast worldwide dispatch.</p>
                 
                 <a href="{% url 'catalogue:contact' %}" class="w-full btn-primary text-xs sm:text-sm py-2.5 text-center block bg-gradient-to-r from-[#0878D1] to-[#2D9CDB] hover:from-[#065A9E] hover:to-[#0878D1] text-slate-950 font-bold rounded-xl shadow-md">
@@ -344,7 +344,7 @@
                 </div>
 
                 <!-- Product Name -->
-                <h4 class="font-bold text-[#14233B] mb-1.5 text-xs sm:text-sm md:text-base text-truncate-2 leading-snug group-hover:text-primary transition-colors min-h-[2.25rem] sm:min-h-[2.65rem] md:min-h-[2.85rem]" title="{{ med.name }}">{{ med.name }}</h4>
+                <h2 class="font-bold text-[#14233B] mb-1.5 text-xs sm:text-sm md:text-base text-truncate-2 leading-snug group-hover:text-primary transition-colors min-h-[2.25rem] sm:min-h-[2.65rem] md:min-h-[2.85rem]" title="{{ med.name }}">{{ med.name }}</h2>
                 
                 <!-- Manufacturer -->
                 <p class="text-xs text-[#52627A] mb-3 truncate font-medium">
@@ -382,7 +382,7 @@
                         <span class="text-xs text-red-600 font-extrabold bg-red-50 px-2 py-0.5 rounded border border-red-200">Prescription Required</span>
                         {% endif %}
                     </div>
-                    <h4 class="font-extrabold text-base sm:text-xl text-[#14233B] mb-1.5 group-hover:text-primary transition-colors">{{ med.name }}</h4>
+                    <h2 class="font-extrabold text-base sm:text-xl text-[#14233B] mb-1.5 group-hover:text-primary transition-colors">{{ med.name }}</h2>
                     <p class="text-xs sm:text-sm text-[#52627A] mb-2 font-normal">{{ med.composition|default:med.generic_name|truncatechars:80 }}</p>
                     <div class="text-xs sm:text-sm text-[#52627A] font-medium"><span class="font-bold text-[#14233B]">Manufacturer:</span> {{ med.manufacturer.name }}</div>
                 </div>

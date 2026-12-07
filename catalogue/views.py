@@ -1,10 +1,39 @@
+from urllib.parse import quote
+from django.contrib import messages
+from django.contrib.sitemaps.views import sitemap as django_sitemap
 from django.shortcuts import render, get_object_or_404, redirect
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse, HttpResponseForbidden
 from django.core.paginator import Paginator
 from django.db.models import Q, Count
 from django.core.cache import cache
-from .models import Medicine, HealthCategory, HealthCondition, Manufacturer, CategoryImage
+from django.views.decorators.http import require_GET
+from django.templatetags.static import static
+from .models import Medicine, HealthCategory, HealthCondition, Manufacturer, CategoryImage, RegionLandingPage
 from .search_engine import execute_smart_search
+from .seo_utils import (
+    SITE_EXPORT_FAQS,
+    build_breadcrumb_json_ld,
+    build_category_seo,
+    build_collection_json_ld,
+    build_condition_seo,
+    build_faq_json_ld,
+    build_medicine_json_ld,
+    build_medicine_seo,
+    build_static_seo,
+    extract_medicine_faq_pairs,
+    fit_meta_description,
+    fit_title,
+    get_site_base_url,
+)
+from .security_utils import (
+    api_json_error,
+    check_rate_limit,
+    get_client_ip,
+    get_user_role,
+    log_security_event,
+    sanitize_search_query,
+    validate_contact_payload,
+)
 
 def get_categories_with_counts():
     """Retrieve all categories with pre-computed item counts in a single query, cached for fast response."""
@@ -98,8 +127,8 @@ def get_hero_slides():
             'description': 'Formulated with pure bio-available nutrients, essential minerals, and antioxidants for daily wellness.',
             'accent_color': '#D97706',
             'bg_color': '#FFFBEB',
-            'image_webp': '/static/branding/hero/vitamins_supplements_a.webp',
-            'image_jpg': '/static/branding/hero/vitamins_supplements_a.jpg',
+            'image_webp': static('branding/hero/vitamins_supplements_a.webp'),
+            'image_jpg': static('branding/hero/vitamins_supplements_a.jpg'),
             'cta_url': '/health-categories/vitamins-supplements/',
         },
         {
@@ -112,8 +141,8 @@ def get_hero_slides():
             'description': 'Designed for everyday comfort, joint stability, athletic recovery, and rehabilitation support.',
             'accent_color': '#0284C7',
             'bg_color': '#F0F9FF',
-            'image_webp': '/static/branding/hero/orthopedic_supports.webp',
-            'image_jpg': '/static/branding/hero/orthopedic_supports.jpg',
+            'image_webp': static('branding/hero/orthopedic_supports.webp'),
+            'image_jpg': static('branding/hero/orthopedic_supports.jpg'),
             'cta_url': '/health-categories/orthopedic-products/',
         },
         {
@@ -126,8 +155,8 @@ def get_hero_slides():
             'description': 'Engineered for ultimate accuracy, sterile reliability, and enhanced clinical patient outcomes.',
             'accent_color': '#0F766E',
             'bg_color': '#F0FDFA',
-            'image_webp': '/static/branding/hero/surgical_instruments.webp',
-            'image_jpg': '/static/branding/hero/surgical_instruments.jpg',
+            'image_webp': static('branding/hero/surgical_instruments.webp'),
+            'image_jpg': static('branding/hero/surgical_instruments.jpg'),
             'cta_url': '/health-categories/surgical-products/',
         },
         {
@@ -140,8 +169,8 @@ def get_hero_slides():
             'description': 'Scientifically calibrated daily essentials to strengthen immune defenses and sustain optimal wellness.',
             'accent_color': '#EA580C',
             'bg_color': '#FFF7ED',
-            'image_webp': '/static/branding/hero/vitamins_supplements_b.webp',
-            'image_jpg': '/static/branding/hero/vitamins_supplements_b.jpg',
+            'image_webp': static('branding/hero/vitamins_supplements_b.webp'),
+            'image_jpg': static('branding/hero/vitamins_supplements_b.jpg'),
             'cta_url': '/health-categories/vitamins-supplements/',
         },
         {
@@ -154,8 +183,8 @@ def get_hero_slides():
             'description': 'Engineered for precise dosing, maximum patient safety, and optimal clinical therapeutic results.',
             'accent_color': '#0878D1',
             'bg_color': '#EAF5FF',
-            'image_webp': '/static/branding/hero/injectables_solutions.webp',
-            'image_jpg': '/static/branding/hero/injectables_solutions.jpg',
+            'image_webp': static('branding/hero/injectables_solutions.webp'),
+            'image_jpg': static('branding/hero/injectables_solutions.jpg'),
             'cta_url': '/health-categories/',
         },
         {
@@ -168,8 +197,8 @@ def get_hero_slides():
             'description': 'Premium oral tablets and pharmaceutical solutions engineered for rapid absorption and optimal clinical care.',
             'accent_color': '#2563EB',
             'bg_color': '#EFF6FF',
-            'image_webp': '/static/branding/hero/oral_tablets_formulations.webp',
-            'image_jpg': '/static/branding/hero/oral_tablets_formulations.jpg',
+            'image_webp': static('branding/hero/oral_tablets_formulations.webp'),
+            'image_jpg': static('branding/hero/oral_tablets_formulations.jpg'),
             'cta_url': '/health-categories/',
         },
     ]
@@ -192,23 +221,24 @@ def home(request):
         'all_gallery_medicines': all_gallery_medicines,
         'featured_medicines': featured_medicines,
         'stats': stats,
+        **build_static_seo('home'),
     })
 
 def medicine_list(request):
     medicines = Medicine.objects.filter(is_active=True).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images').order_by('name')
     
     # Filter by form
-    form = request.GET.get('form', '').strip()
+    form = sanitize_search_query(request.GET.get('form', ''), max_length=60)
     if form:
         medicines = medicines.filter(form__icontains=form)
         
     # Filter by manufacturer
-    mfg = request.GET.get('manufacturer', '').strip()
+    mfg = sanitize_search_query(request.GET.get('manufacturer', ''), max_length=100)
     if mfg:
         medicines = medicines.filter(manufacturer__name__icontains=mfg)
 
     # Filter by keyword search
-    q = request.GET.get('q', '').strip()
+    q = sanitize_search_query(request.GET.get('q', ''), max_length=100)
     if q:
         medicines = medicines.filter(
             Q(name__icontains=q) |
@@ -226,8 +256,24 @@ def medicine_list(request):
     manufacturers = get_active_manufacturers()
     forms = get_active_forms()
     
-    view_type = request.GET.get('view', 'grid')
+    raw_view = request.GET.get('view', 'grid')
+    view_type = raw_view if raw_view in ('grid', 'list') else 'grid'
     
+    meds_seo = build_static_seo('medicines', page_num=page_obj.number)
+    meds_items = [(m.name, f'/medicines/{m.slug}/') for m in page_obj.object_list]
+    page_path = '/medicines/' if page_obj.number <= 1 else f'/medicines/?page={page_obj.number}'
+    json_ld_list = [
+        build_breadcrumb_json_ld([
+            ('Home', '/'),
+            ('All Medicines', '/medicines/'),
+        ]),
+        build_collection_json_ld(
+            meds_seo['seo_title'],
+            meds_seo['seo_description'],
+            page_path,
+            meds_items,
+        ),
+    ]
     return render(request, 'medicines.html', {
         'page_obj': page_obj,
         'manufacturers': manufacturers,
@@ -235,6 +281,8 @@ def medicine_list(request):
         'view_type': view_type,
         'active_filters_count': active_filters_count,
         'query': q,
+        'json_ld_list': json_ld_list,
+        **meds_seo,
     })
 
 def medicine_detail(request, slug):
@@ -269,14 +317,47 @@ def medicine_detail(request, slug):
         ).exclude(id__in=already_ids).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images').distinct()[:needed]
         related_medicines.extend(list(extras))
         
+    crumbs = [('Home', '/'), ('Medicines', '/medicines/')]
+    if medicine.category:
+        crumbs.append((medicine.category.name, f'/health-categories/{medicine.category.slug}/'))
+    crumbs.append((medicine.name, f'/medicines/{medicine.slug}/'))
+    json_ld_list = [
+        build_breadcrumb_json_ld(crumbs),
+        build_medicine_json_ld(medicine),
+    ]
+    faq_pairs = extract_medicine_faq_pairs(medicine)
+    if faq_pairs:
+        json_ld_list.append(build_faq_json_ld(faq_pairs))
+
     return render(request, 'medicine_detail.html', {
         'medicine': medicine,
-        'related_medicines': related_medicines
+        'related_medicines': related_medicines,
+        'json_ld_list': json_ld_list,
+        'seo_noindex': not medicine.is_indexable,
+        **build_medicine_seo(medicine),
     })
 
 def category_list(request):
     categories = get_categories_with_counts()
-    return render(request, 'categories.html', {'categories': categories})
+    cats_seo = build_static_seo('categories')
+    cat_items = [(c.name, f'/health-categories/{c.slug}/') for c in categories]
+    json_ld_list = [
+        build_breadcrumb_json_ld([
+            ('Home', '/'),
+            ('Health Categories', '/health-categories/'),
+        ]),
+        build_collection_json_ld(
+            cats_seo['seo_title'],
+            cats_seo['seo_description'],
+            '/health-categories/',
+            cat_items,
+        ),
+    ]
+    return render(request, 'categories.html', {
+        'categories': categories,
+        'json_ld_list': json_ld_list,
+        **cats_seo,
+    })
 
 def _get_category_conditions(category):
     """Return category conditions annotated with active medicine counts, omitting empty conditions."""
@@ -317,11 +398,30 @@ def category_detail(request, slug):
     
     all_categories = get_categories_with_counts()
     
+    cat_seo = build_category_seo(category, page_num=page_obj.number)
+    cat_path = f'/health-categories/{category.slug}/'
+    cat_page_path = cat_path if page_obj.number <= 1 else f'{cat_path}?page={page_obj.number}'
+    cat_med_items = [(m.name, f'/medicines/{m.slug}/') for m in page_obj.object_list]
+    json_ld_list = [
+        build_breadcrumb_json_ld([
+            ('Home', '/'),
+            ('Health Categories', '/health-categories/'),
+            (category.name, cat_path),
+        ]),
+        build_collection_json_ld(
+            cat_seo['seo_title'],
+            cat_seo['seo_description'],
+            cat_page_path,
+            cat_med_items,
+        ),
+    ]
     return render(request, 'category_detail.html', {
         'category': category,
         'conditions': conditions,
         'page_obj': page_obj,
-        'all_categories': all_categories
+        'all_categories': all_categories,
+        'json_ld_list': json_ld_list,
+        **cat_seo,
     })
 
 def category_detail_redirect(request, slug):
@@ -342,16 +442,37 @@ def condition_detail(request, category_slug, condition_slug):
     
     all_categories = get_categories_with_counts()
     
+    cond_seo = build_condition_seo(category, condition, page_num=page_obj.number)
+    cat_path = f'/health-categories/{category.slug}/'
+    cond_path = f'/health-categories/{category.slug}/{condition.slug}/'
+    cond_page_path = cond_path if page_obj.number <= 1 else f'{cond_path}?page={page_obj.number}'
+    cond_med_items = [(m.name, f'/medicines/{m.slug}/') for m in page_obj.object_list]
+    json_ld_list = [
+        build_breadcrumb_json_ld([
+            ('Home', '/'),
+            ('Health Categories', '/health-categories/'),
+            (category.name, cat_path),
+            (condition.name, cond_path),
+        ]),
+        build_collection_json_ld(
+            cond_seo['seo_title'],
+            cond_seo['seo_description'],
+            cond_page_path,
+            cond_med_items,
+        ),
+    ]
     return render(request, 'category_detail.html', {
         'category': category,
         'condition': condition,
         'conditions': _get_category_conditions(category),
         'page_obj': page_obj,
-        'all_categories': all_categories
+        'all_categories': all_categories,
+        'json_ld_list': json_ld_list,
+        **cond_seo,
     })
 
 def search(request):
-    query = request.GET.get('q', '').strip()
+    query = sanitize_search_query(request.GET.get('q', ''), max_length=100)
     
     if query:
         medicines, matched_categories, matched_conditions, meta_info = execute_smart_search(query)
@@ -364,11 +485,11 @@ def search(request):
         meta_info = {}
         
     # Additional filters
-    form = request.GET.get('form')
+    form = sanitize_search_query(request.GET.get('form', ''), max_length=60)
     if form:
         medicines = medicines.filter(form__icontains=form)
         
-    mfg = request.GET.get('manufacturer')
+    mfg = sanitize_search_query(request.GET.get('manufacturer', ''), max_length=100)
     if mfg:
         medicines = medicines.filter(manufacturer__name__icontains=mfg)
 
@@ -391,9 +512,22 @@ def search(request):
         'meta_info': meta_info,
     })
 
+@require_GET
 def search_suggest(request):
-    """Instant JSON search API for predictive search dropdown autocomplete."""
-    query = request.GET.get('q', '').strip()
+    """Instant rate-limited & validated JSON search API for predictive search autocomplete."""
+    client_ip = get_client_ip(request)
+    allowed, remaining, retry_after = check_rate_limit('api_search_suggest', client_ip, limit=60, window_seconds=60)
+    if not allowed:
+        log_security_event(request, 'API_RATE_LIMIT', severity='WARNING', details='search_suggest rate limit exceeded')
+        resp = api_json_error('Too many search requests. Please slow down.', status=429, extra={'retry_after': retry_after})
+        resp['Retry-After'] = str(retry_after)
+        return resp
+
+    raw_q = request.GET.get('q', '')
+    if len(raw_q.strip()) > 100:
+        return api_json_error('Query exceeds maximum allowed length (100 characters).', status=400)
+
+    query = sanitize_search_query(raw_q, max_length=100)
     if not query or len(query) < 2:
         return JsonResponse({'medicines': [], 'categories': [], 'conditions': []})
 
@@ -423,39 +557,205 @@ def search_suggest(request):
     for cond in conditions_qs[:3]:
         conds_data.append({
             'name': cond.name,
-            'url': f'/health-categories/{cond.category.slug}/{cond.slug}/' if cond.category else f'/search/?q={cond.name}',
+            'url': f'/health-categories/{cond.category.slug}/{cond.slug}/' if cond.category else f'/search/?q={quote(cond.name)}',
             'category_name': cond.category.name if cond.category else '',
         })
 
-    return JsonResponse({
+    resp = JsonResponse({
         'query': query,
         'medicines': meds_data,
         'categories': cats_data,
         'conditions': conds_data,
         'has_symptom_expansion': meta.get('has_symptom_expansion', False),
     })
+    resp['X-RateLimit-Remaining'] = str(remaining)
+    return resp
 
 def about(request):
-    return render(request, 'about.html')
+    return render(request, 'about.html', build_static_seo('about'))
 
 def quality_standards(request):
     all_categories = get_categories_with_counts()
     return render(request, 'quality_standards.html', {
         'all_categories': all_categories,
         'nav_active': 'quality_standards',
+        **build_static_seo('quality_standards'),
     })
 
 def contact(request):
-    return render(request, 'contact.html')
+    static_seo = build_static_seo('contact')
+    if request.method == 'POST':
+        client_ip = get_client_ip(request)
+        allowed, _, retry_after = check_rate_limit('contact_submit', client_ip, limit=5, window_seconds=900)
+        if not allowed:
+            log_security_event(request, 'CONTACT_RATE_LIMIT', severity='WARNING', details='Contact form rate limit exceeded')
+            messages.error(request, f'Too many inquiry submissions. Please wait {max(1, retry_after // 60)} minute(s) or contact us via email/WhatsApp.')
+            return render(request, 'contact.html', static_seo, status=429)
+
+        errors, cleaned = validate_contact_payload(request.POST)
+        if errors:
+            for err in errors:
+                messages.error(request, err)
+            return render(request, 'contact.html', {'form_data': cleaned, **static_seo}, status=400)
+
+        log_security_event(
+            request,
+            'CONTACT_INQUIRY_SUBMITTED',
+            severity='INFO',
+            details=f"Product inquiry received (product={cleaned['product'][:80]})"
+        )
+        messages.success(
+            request,
+            'Thank you. Your formal wholesale inquiry has been validated and logged. Our export desk will respond shortly.'
+        )
+        return redirect('catalogue:contact')
+    return render(request, 'contact.html', static_seo)
 
 def faq(request):
-    return render(request, 'faq.html')
+    return render(request, 'faq.html', {
+        **build_static_seo('faq'),
+        'json_ld_list': [build_faq_json_ld(SITE_EXPORT_FAQS)],
+    })
 
 def disclaimer(request):
-    return render(request, 'disclaimer.html')
+    return render(request, 'disclaimer.html', build_static_seo('disclaimer'))
 
 def privacy_policy(request):
-    return render(request, 'privacy_policy.html')
+    return render(request, 'privacy_policy.html', build_static_seo('privacy_policy'))
 
 def terms_conditions(request):
-    return render(request, 'terms_conditions.html')
+    return render(request, 'terms_conditions.html', build_static_seo('terms_conditions'))
+
+
+def region_detail(request, slug):
+    """Render published international B2B region landing pages (unpublished drafts return 404)."""
+    region = get_object_or_404(RegionLandingPage, slug=slug, is_published=True)
+    categories = get_categories_with_counts()[:8]
+    json_ld_list = [
+        build_breadcrumb_json_ld([
+            ('Home', '/'),
+            (region.region_name, f'/export/{region.slug}/'),
+        ]),
+    ]
+    return render(request, 'export/region_detail.html', {
+        'region': region,
+        'categories': categories,
+        'seo_title': region.title if len(region.title) <= 60 else fit_title(region.region_name),
+        'seo_description': fit_meta_description(region.meta_description),
+        'seo_og_type': 'website',
+        'json_ld_list': json_ld_list,
+    })
+
+
+@require_GET
+def security_events_api(request):
+    """
+    Authenticated, RBAC-protected, rate-limited JSON Security Audit API (`superadmin` + verified 2FA).
+    """
+    if not request.user.is_authenticated or not request.user.is_active:
+        return api_json_error('Authentication credentials were not provided.', status=401)
+
+    if get_user_role(request.user) != 'superadmin':
+        log_security_event(request, 'API_FORBIDDEN', severity='WARNING', user=request.user, details='Non-superadmin accessed security API')
+        return api_json_error('SuperAdmin role required.', status=403)
+
+    from .security_utils import get_or_create_security_profile
+    profile = get_or_create_security_profile(request.user)
+    if profile and profile.totp_enabled:
+        if not (request.session.get('_2fa_verified') is True and request.session.get('_2fa_user_id') == request.user.pk):
+            return api_json_error('Two-factor authentication verification required.', status=403)
+
+    allowed, remaining, retry_after = check_rate_limit(
+        'api_security_events', f"{request.user.pk}:{get_client_ip(request)}", limit=30, window_seconds=60
+    )
+    if not allowed:
+        resp = api_json_error('Rate limit exceeded for security audit API.', status=429, extra={'retry_after': retry_after})
+        resp['Retry-After'] = str(retry_after)
+        return resp
+
+    raw_limit = request.GET.get('limit', '25').strip()
+    try:
+        limit = int(raw_limit)
+        if limit < 1 or limit > 100:
+            raise ValueError()
+    except ValueError:
+        return api_json_error("Parameter 'limit' must be an integer between 1 and 100.", status=400)
+
+    severity = request.GET.get('severity', '').strip().upper()
+    if severity and severity not in ('INFO', 'WARNING', 'CRITICAL'):
+        return api_json_error("Parameter 'severity' must be one of INFO, WARNING, CRITICAL.", status=400)
+
+    from .models import SecurityAuditLog
+    qs = SecurityAuditLog.objects.all()
+    if severity:
+        qs = qs.filter(severity=severity)
+
+    events = [
+        {
+            'id': ev.id,
+            'event_type': ev.event_type,
+            'severity': ev.severity,
+            'username': ev.username,
+            'ip_address': ev.ip_address,
+            'cf_ray': ev.cf_ray,
+            'path': ev.path,
+            'details': ev.details,
+            'created_at': ev.created_at.isoformat(),
+        }
+        for ev in qs[:limit]
+    ]
+    resp = JsonResponse({'count': len(events), 'events': events})
+    resp['X-RateLimit-Remaining'] = str(remaining)
+    return resp
+
+
+def csrf_failure_view(request, reason=''):
+    """Log CSRF verification failures and return a clean 403 Forbidden response."""
+    log_security_event(request, 'CSRF_FAILURE', severity='WARNING', details=f"CSRF check failed: {reason[:160]}")
+    return HttpResponseForbidden(
+        '<h1>403 Forbidden — Security Verification Failed</h1>'
+        '<p>CSRF token missing or invalid. Please reload the page and resubmit the form.</p>'
+    )
+
+
+@require_GET
+def robots_txt(request):
+    """Serve dynamic robots.txt with SITE_BASE_URL sitemap pointer and Vercel CDN edge caching."""
+    lines = [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /admin/',
+        'Disallow: /dashboard/',
+        'Disallow: /search/',
+        'Disallow: /api/',
+        f'Sitemap: {get_site_base_url()}/sitemap.xml',
+    ]
+    resp = HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
+    resp['Cache-Control'] = 'public, s-maxage=3600, stale-while-revalidate=86400'
+    return resp
+
+
+@require_GET
+def sitemap_xml(request):
+    """Serve XML sitemap anchored to SITE_BASE_URL with Vercel CDN edge caching (no LocMemCache)."""
+    from .sitemaps import (
+        HealthCategorySitemap,
+        HealthConditionSitemap,
+        MedicineSitemap,
+        RegionSitemap,
+        StaticViewSitemap,
+    )
+
+    sitemaps = {
+        'static': StaticViewSitemap,
+        'categories': HealthCategorySitemap,
+        'conditions': HealthConditionSitemap,
+        'medicines': MedicineSitemap,
+        'regions': RegionSitemap,
+    }
+    resp = django_sitemap(request, sitemaps=sitemaps)
+    if hasattr(resp, 'render') and callable(resp.render):
+        resp.render()
+    resp['Content-Type'] = 'application/xml; charset=utf-8'
+    resp['Cache-Control'] = 'public, s-maxage=3600, stale-while-revalidate=86400'
+    return resp

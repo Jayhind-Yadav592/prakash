@@ -1,15 +1,35 @@
 ﻿services:
   - type: web
-    name: medicare-project
+    name: prc-surgical
     runtime: python
+    plan: starter
     buildCommand: ./build.sh
-    startCommand: gunicorn medicarehub.wsgi:application --bind 0.0.0.0:
+    startCommand: gunicorn medicarehub.wsgi:application --bind 0.0.0.0:${PORT:-10000} --workers 2 --threads 2 --timeout 120 --max-requests 1000 --max-requests-jitter 100 --access-logfile - --error-logfile -
+    healthCheckPath: /robots.txt
     envVars:
-      - key: DATABASE_URL
-        value: postgresql://neondb_owner:npg_2DjCuPSlw9Ae@ep-wandering-river-aeqkxgtw-pooler.c-2.us-east-2.aws.neon.tech/neondb?sslmode=require
       - key: PYTHON_VERSION
         value: 3.11.0
       - key: DEBUG
         value: 'False'
       - key: SECRET_KEY
         generateValue: true
+      - key: SECURE_SSL_REDIRECT
+        value: 'True'
+      - key: ALLOW_SQLITE_FALLBACK
+        value: 'False'
+      - key: PG_SSL_MODE
+        value: require
+      - key: CLOUDFLARE_PROXIED
+        value: 'True'
+      - key: CANONICAL_REDIRECT_ENABLED
+        value: 'False'
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: SITE_BASE_URL
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false

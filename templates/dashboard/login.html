@@ -63,8 +63,9 @@
             </div>
             {% endif %}
 
-            <form method="POST" action="{% url 'dashboard:login' %}{% if next %}?next={{ next }}{% endif %}" class="space-y-4">
+            <form method="POST" action="{% url 'dashboard:login' %}" class="space-y-4">
                 {% csrf_token %}
+                {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
                 <div>
                     <label for="username" class="block text-xs font-bold text-[#14233B] uppercase tracking-wider mb-1.5">

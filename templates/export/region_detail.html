@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ seo_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto pt-2 sm:pt-4 pb-10 sm:pb-14 space-y-6 sm:space-y-8">
+    <!-- Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="text-xs sm:text-sm text-[#52627A] flex items-center flex-wrap gap-1.5 font-medium">
+        <a href="{% url 'catalogue:home' %}" class="hover:text-primary transition font-semibold">Home</a>
+        <span class="text-[#71839B]">&gt;</span>
+        <span class="text-primary font-bold">{{ region.region_name }}</span>
+    </nav>
+
+    <!-- Header Card -->
+    <section class="card p-6 sm:p-9 border-t-4 border-t-primary border-[#D9E7F5] bg-white shadow-card rounded-2xl sm:rounded-3xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EAF5FF] text-[#0878D1] text-xs font-bold mb-3 border border-[#D9E7F5]">
+            <i class="fas fa-globe"></i>
+            <span>B2B Wholesale Export Supply</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#14233B] tracking-tight mb-3 leading-tight">
+            {{ region.hero_heading }}
+        </h1>
+        {% if region.target_countries %}
+        <p class="text-xs sm:text-sm font-semibold text-[#0878D1] mb-4">
+            Target Procurement Markets: {{ region.target_countries }}
+        </p>
+        {% endif %}
+        <p class="text-sm sm:text-base text-[#52627A] leading-relaxed font-normal mb-5">
+            {{ region.intro_copy }}
+        </p>
+        <div class="flex flex-wrap gap-3">
+            <a href="{% url 'catalogue:contact' %}" class="btn-primary text-xs sm:text-sm inline-flex items-center gap-2 font-bold">
+                <i class="fas fa-paper-plane"></i> Request Bulk Export Quote
+            </a>
+            <a href="{% url 'catalogue:medicine_list' %}" class="px-5 py-2.5 rounded-xl border border-[#D9E7F5] bg-[#F8FBFF] hover:bg-[#E7F1FC] text-[#14233B] font-bold text-xs sm:text-sm transition inline-flex items-center gap-2">
+                <i class="fas fa-pills text-primary"></i> Browse Medicine Catalog
+            </a>
+        </div>
+    </section>
+
+    <!-- 3 Structured B2B Sections -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <section class="card p-5 sm:p-6 border border-[#D9E7F5] bg-white shadow-card rounded-2xl">
+            <h2 class="text-base sm:text-lg font-extrabold text-[#14233B] mb-2 flex items-center gap-2">
+                <i class="fas fa-boxes-stacked text-primary"></i> Product Range Focus
+            </h2>
+            <p class="text-xs sm:text-sm text-[#52627A] leading-relaxed font-normal">{{ region.catalog_focus }}</p>
+        </section>
+
+        <section class="card p-5 sm:p-6 border border-[#D9E7F5] bg-white shadow-card rounded-2xl">
+            <h2 class="text-base sm:text-lg font-extrabold text-[#14233B] mb-2 flex items-center gap-2">
+                <i class="fas fa-file-invoice text-primary"></i> B2B Export Process
+            </h2>
+            <p class="text-xs sm:text-sm text-[#52627A] leading-relaxed font-normal">{{ region.export_process }}</p>
+        </section>
+
+        <section class="card p-5 sm:p-6 border border-[#D9E7F5] bg-white shadow-card rounded-2xl">
+            <h2 class="text-base sm:text-lg font-extrabold text-[#14233B] mb-2 flex items-center gap-2">
+                <i class="fas fa-shield-halved text-primary"></i> Quality &amp; Importer Compliance
+            </h2>
+            <p class="text-xs sm:text-sm text-[#52627A] leading-relaxed font-normal">{{ region.compliance_notes }}</p>
+        </section>
+    </div>
+
+    <!-- Relevant Categories Links -->
+    {% if categories %}
+    <section class="card p-6 border border-[#D9E7F5] bg-white shadow-card rounded-2xl">
+        <div class="flex items-center justify-between gap-2 mb-4">
+            <h2 class="text-lg sm:text-xl font-extrabold text-[#14233B]">Therapeutic &amp; Surgical Sectors</h2>
+            <a href="{% url 'catalogue:category_list' %}" class="text-xs sm:text-sm font-bold text-primary hover:underline">View All Categories &rarr;</a>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {% for cat in categories %}
+            <a href="{% url 'catalogue:category_detail' cat.slug %}" class="p-3 rounded-xl border border-[#D9E7F5] bg-[#F8FBFF] hover:bg-[#E7F1FC] hover:border-primary/40 transition text-xs sm:text-sm font-bold text-[#14233B] hover:text-primary flex items-center justify-between gap-2">
+                <span class="truncate">{{ cat.name }}</span>
+                <i class="fas fa-arrow-right text-[10px] text-primary flex-shrink-0"></i>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

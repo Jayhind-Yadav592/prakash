@@ -12,6 +12,7 @@ urlpatterns = [
     path('health-categories/<slug:category_slug>/<slug:condition_slug>/', views.condition_detail, name='condition_detail'),
     path('search/', views.search, name='search'),
     path('api/search-suggest/', views.search_suggest, name='search_suggest'),
+    path('api/v1/security/events/', views.security_events_api, name='security_events_api'),
     path('about/', views.about, name='about'),
     path('quality-standards/', views.quality_standards, name='quality_standards'),
     path('contact/', views.contact, name='contact'),
@@ -19,5 +20,6 @@ urlpatterns = [
     path('disclaimer/', views.disclaimer, name='disclaimer'),
     path('privacy-policy/', views.privacy_policy, name='privacy_policy'),
     path('terms-and-conditions/', views.terms_conditions, name='terms_conditions'),
+    path('export/<slug:slug>/', views.region_detail, name='region_detail'),
     path('category/<slug:slug>/', views.category_detail_redirect, name='category_redirect'),
 ]

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}{{ category.name }} | Health Categories | PRC SURGICAL{% endblock %}
+{% block title %}{{ seo_title|default:"Therapeutic Category | PRC SURGICAL" }}{% endblock %}
 
 {% block content %}
 <!-- Breadcrumb -->
@@ -58,10 +58,10 @@
             <!-- Desktop Category Card -->
             <div class="hidden lg:block card p-4 border border-[#D9E7F5] rounded-2xl bg-white shadow-card">
                 <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-[#D9E7F5]">
-                    <h2 class="font-extrabold text-base text-[#14233B] flex items-center gap-2">
+                    <p class="font-extrabold text-base text-[#14233B] flex items-center gap-2">
                         <i class="fas fa-layer-group text-primary"></i>
                         <span>Health Categories</span>
-                    </h2>
+                    </p>
                     <span class="text-xs font-bold text-primary bg-[#E7F1FC] px-2.5 py-0.5 rounded-full border border-[#D9E7F5]">
                         {{ all_categories|length }} Sectors
                     </span>
@@ -108,7 +108,7 @@
                     <i class="fas fa-shield-halved"></i>
                     <span>Certified Wholesale Desk</span>
                 </div>
-                <h3 class="font-bold text-base text-white mb-1.5 leading-snug">Bulk Sourcing in {{ category.name }}?</h3>
+                <p class="font-bold text-base text-white mb-1.5 leading-snug">Bulk Sourcing in {{ category.name }}?</p>
                 <p class="text-xs sm:text-sm text-[#EAF3FF] mb-3.5 leading-relaxed font-normal">Direct factory batch quotes, verifiable COA compliance & volume tier pricing for registered buyers.</p>
                 
                 <div class="space-y-2 text-xs text-[#EAF3FF] mb-4 font-medium">
@@ -172,7 +172,7 @@
                         <i class="{{ theme.icon }} text-base"></i>
                     </div>
                     <div class="min-w-0">
-                        <h4 class="font-bold text-sm sm:text-base text-[#14233B] group-hover:text-primary transition-colors leading-tight mb-1">{{ cond.name }}</h4>
+                        <h3 class="font-bold text-sm sm:text-base text-[#14233B] group-hover:text-primary transition-colors leading-tight mb-1">{{ cond.name }}</h3>
                         <span class="text-xs sm:text-sm text-primary font-bold group-hover:underline">View {% if cond.med_count %}{{ cond.med_count }} {% endif %}Medicines &rarr;</span>
                     </div>
                 </a>
@@ -209,9 +209,9 @@
                     {% endif %}
                 </div>
 
-                <h4 class="font-bold text-[#14233B] text-xs sm:text-sm md:text-base mb-1.5 leading-snug text-truncate-2 min-h-[2.25rem] sm:min-h-[2.65rem] md:min-h-[2.85rem] group-hover:text-primary transition-colors" title="{{ med.name }}">
+                <h3 class="font-bold text-[#14233B] text-xs sm:text-sm md:text-base mb-1.5 leading-snug text-truncate-2 min-h-[2.25rem] sm:min-h-[2.65rem] md:min-h-[2.85rem] group-hover:text-primary transition-colors" title="{{ med.name }}">
                     {{ med.name }}
-                </h4>
+                </h3>
                 
                 {% if category.slug != 'orthopedic-products' %}
                 <p class="text-xs text-[#52627A] mb-3 truncate font-medium">

@@ -2,27 +2,36 @@ version: '3.8'
 
 services:
   db:
-    image: postgres:15
+    image: postgres:16-alpine
     environment:
-      POSTGRES_DB: medicare
-      POSTGRES_USER: medicare_user
-      POSTGRES_PASSWORD: medicare_password
-    ports:
-      - "5432:5432"
+      POSTGRES_DB: ${POSTGRES_DB:-medicare}
+      POSTGRES_USER: ${POSTGRES_USER:-prcsurgical_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./deploy/postgres_hardening.sql:/docker-entrypoint-initdb.d/99-hardening.sql:ro
+    networks:
+      - internal_net
+    restart: unless-stopped
 
   web:
     build: .
-    command: python manage.py runserver 0.0.0.0:8000
-    volumes:
-      - .:/app
+    command: gunicorn medicarehub.wsgi:application --bind 0.0.0.0:10000 --workers 3 --timeout 60
     ports:
-      - "8000:8000"
+      - "127.0.0.1:10000:10000"
     depends_on:
       - db
+    env_file:
+      - .env
     environment:
-      - DATABASE_URL=postgres://medicare_user:medicare_password@db:5432/medicare
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-prcsurgical_app}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-medicare}
+    networks:
+      - internal_net
+    restart: unless-stopped
+
+networks:
+  internal_net:
+    driver: bridge
 
 volumes:
   postgres_data:
