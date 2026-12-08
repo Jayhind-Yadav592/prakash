@@ -1,0 +1,35 @@
+[Unit]
+Description=PRC SURGICAL Django Gunicorn Application Server
+After=network.target
+
+[Service]
+Type=exec
+User=prcsurgical
+Group=www-data
+RuntimeDirectory=prcsurgical
+RuntimeDirectoryMode=0755
+WorkingDirectory=/var/www/prcsurgical/app
+EnvironmentFile=/etc/prcsurgical/prcsurgical.env
+ExecStart=/var/www/prcsurgical/venv/bin/gunicorn medicarehub.wsgi:application \
+    --workers 3 \
+    --threads 2 \
+    --timeout 120 \
+    --max-requests 1000 \
+    --max-requests-jitter 100 \
+    --bind unix:/run/prcsurgical/gunicorn.sock \
+    --access-logfile - \
+    --error-logfile -
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=30
+
+# Systemd Process Hardening (Least Privilege)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/www/prcsurgical/app/media /var/www/prcsurgical/app/logs /run/prcsurgical
+
+[Install]
+WantedBy=multi-user.target
