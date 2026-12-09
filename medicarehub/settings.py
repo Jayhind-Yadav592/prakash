@@ -251,6 +251,37 @@ SECURITY_ALERT_EMAIL = os.environ.get('SECURITY_ALERT_EMAIL', '').strip()
 SECURITY_ALERT_WEBHOOK_URL = os.environ.get('SECURITY_ALERT_WEBHOOK_URL', '').strip()
 BACKUP_ENCRYPTION_KEY = os.environ.get('BACKUP_ENCRYPTION_KEY', '').strip()
 
+# ---------------------------------------------------------------------------
+# Buyer Inquiry Notification Settings (SMTP Email + Meta WhatsApp Cloud API)
+# All credentials must be supplied via environment variables only.
+# ---------------------------------------------------------------------------
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend').strip()
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com').strip()
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 't')
+EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', 'False').lower() in ('true', '1', 't')
+EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+DEFAULT_FROM_EMAIL = os.environ.get(
+    'DEFAULT_FROM_EMAIL',
+    EMAIL_HOST_USER or 'no-reply@prcsurgical.com',
+).strip()
+INQUIRY_RECIPIENT_EMAIL = os.environ.get(
+    'INQUIRY_RECIPIENT_EMAIL',
+    'prcsurgical.exports@gmail.com',
+).strip()
+
+# Official Meta WhatsApp Cloud API only (graph.facebook.com)
+META_WHATSAPP_ENABLED = os.environ.get('META_WHATSAPP_ENABLED', 'True').lower() in ('true', '1', 't')
+META_WHATSAPP_API_VERSION = os.environ.get('META_WHATSAPP_API_VERSION', 'v21.0').strip()
+META_WHATSAPP_PHONE_NUMBER_ID = os.environ.get('META_WHATSAPP_PHONE_NUMBER_ID', '').strip()
+META_WHATSAPP_ACCESS_TOKEN = os.environ.get('META_WHATSAPP_ACCESS_TOKEN', '').strip()
+META_WHATSAPP_RECIPIENT_NUMBER = os.environ.get('META_WHATSAPP_RECIPIENT_NUMBER', '').strip()
+META_WHATSAPP_TEMPLATE_NAME = os.environ.get('META_WHATSAPP_TEMPLATE_NAME', '').strip()
+META_WHATSAPP_TEMPLATE_LANGUAGE = os.environ.get('META_WHATSAPP_TEMPLATE_LANGUAGE', 'en_US').strip()
+META_WHATSAPP_TIMEOUT = int(os.environ.get('META_WHATSAPP_TIMEOUT', '10'))
+
 # SEO & Canonical Origin Settings (Single source of truth for canonicals, sitemap, robots, OG & schema)
 _raw_site_base_url = os.environ.get('SITE_BASE_URL', '').strip().rstrip('/')
 if _raw_site_base_url:
@@ -371,6 +402,11 @@ LOGGING = {
         'django.request': {
             'handlers': ['console'],
             'level': 'WARNING',
+            'propagate': False,
+        },
+        'catalogue.notifications': {
+            'handlers': _security_handler_names,
+            'level': 'INFO',
             'propagate': False,
         },
     },

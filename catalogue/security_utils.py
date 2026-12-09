@@ -32,9 +32,11 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
+from django.core import signing
 from django.core.cache import cache
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.mail import send_mail
+from django.core.validators import validate_email
 from django.db import OperationalError, ProgrammingError
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
@@ -611,20 +613,79 @@ def parse_positive_int(raw_val):
         return None
 
 
+CONTACT_FORM_TS_SALT = 'prc-contact-form-ts'
+URL_SPAM_RE = re.compile(r'(?:https?://|www\.)', re.IGNORECASE)
+
+
+def _sanitize_single_line(raw_text: str, max_length: int) -> str:
+    """Collapse newlines/tabs and control chars into safe single-line text."""
+    if not raw_text or not isinstance(raw_text, str):
+        return ''
+    cleaned = re.sub(r'[\r\n\t\x00-\x1f\x7f]+', ' ', raw_text)
+    cleaned = re.sub(r'\s{2,}', ' ', cleaned).strip()
+    return cleaned[:max_length]
+
+
+def generate_contact_form_token() -> str:
+    """Create a short-lived signed timestamp token for contact form anti-bot timing checks."""
+    return signing.dumps({'ts': round(time.time(), 3)}, salt=CONTACT_FORM_TS_SALT)
+
+
+def check_contact_spam_submission(post_data, min_submit_seconds: float = 2.0):
+    """Detect automated spam submissions via honeypot, signed render timing, and URL flood checks."""
+    if (post_data.get('website') or '').strip():
+        return True, 'honeypot'
+
+    token = (post_data.get('contact_ts') or '').strip()
+    if token:
+        try:
+            payload = signing.loads(token, salt=CONTACT_FORM_TS_SALT, max_age=7200)
+            elapsed = time.time() - float(payload.get('ts', 0))
+            if elapsed < min_submit_seconds:
+                return True, 'too_fast'
+        except (signing.BadSignature, signing.SignatureExpired, TypeError, ValueError):
+            return True, 'invalid_token'
+
+    for single_field in ('name', 'company', 'country', 'product'):
+        if URL_SPAM_RE.search(str(post_data.get(single_field, '') or '')):
+            return True, f'url_in_{single_field}'
+
+    message_urls = URL_SPAM_RE.findall(str(post_data.get('message', '') or ''))
+    if len(message_urls) > 2:
+        return True, 'excessive_urls'
+
+    return False, ''
+
+
 def validate_contact_payload(post_data):
-    """Validate & sanitize B2B inquiry form inputs safely."""
-    name = sanitize_text_input(post_data.get('name', ''), 120)
-    email = sanitize_text_input(post_data.get('email', ''), 180)
-    phone = sanitize_text_input(post_data.get('phone', ''), 40)
-    product = sanitize_text_input(post_data.get('product', ''), 180)
+    """Validate & sanitize B2B inquiry form inputs safely in memory."""
+    raw_email = str(post_data.get('email', '') or '')
+    has_header_break = ('\r' in raw_email or '\n' in raw_email)
+
+    name = _sanitize_single_line(post_data.get('name', ''), 120)
+    company = _sanitize_single_line(post_data.get('company', ''), 160)
+    email = _sanitize_single_line(raw_email, 180)
+    phone = _sanitize_single_line(post_data.get('phone', ''), 40)
+    country = _sanitize_single_line(post_data.get('country', ''), 100)
+    product = _sanitize_single_line(post_data.get('product', ''), 180)
     message = sanitize_text_input(post_data.get('message', ''), 3000)
 
     errors = []
     if len(name) < 2:
         errors.append('Please enter a valid full name.')
-    if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
+
+    email_valid = False
+    if not has_header_break and email:
+        try:
+            validate_email(email)
+            email_valid = True
+        except ValidationError:
+            email_valid = False
+    if not email_valid:
         errors.append('Please enter a valid business email address.')
-    if len(re.sub(r'[^\d+]', '', phone)) < 7:
+
+    phone_digits = re.sub(r'\D', '', phone)
+    if len(phone_digits) < 7 or len(re.sub(r'[^\d+]', '', phone)) < 7:
         errors.append('Please enter a valid phone or WhatsApp number.')
     if len(product) < 2:
         errors.append('Please specify the product name or molecule.')
@@ -633,8 +694,10 @@ def validate_contact_payload(post_data):
 
     return errors, {
         'name': name,
+        'company': company,
         'email': email,
         'phone': phone,
+        'country': country,
         'product': product,
         'message': message,
     }

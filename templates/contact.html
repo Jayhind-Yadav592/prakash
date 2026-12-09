@@ -143,20 +143,35 @@
                 {% endif %}
                 <form action="{% url 'catalogue:contact' %}" method="POST" class="space-y-4 sm:space-y-5">
                     {% csrf_token %}
+                    <input type="hidden" name="contact_ts" value="{{ contact_ts|default:'' }}">
+                    <div class="hidden" aria-hidden="true">
+                        <label for="id_website">Website</label>
+                        <input type="text" id="id_website" name="website" value="" tabindex="-1" autocomplete="off">
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Your Full Name <span class="text-red-500">*</span></label>
                             <input type="text" name="name" maxlength="120" value="{{ form_data.name|default:'' }}" required placeholder="e.g. Dr. John Doe / Procurement Manager" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
                         </div>
                         <div>
-                            <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Business Email Address <span class="text-red-500">*</span></label>
-                            <input type="email" name="email" maxlength="180" value="{{ form_data.email|default:'' }}" required placeholder="procurement@hospital.com" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+                            <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Company / Organization Name</label>
+                            <input type="text" name="company" maxlength="160" value="{{ form_data.company|default:'' }}" placeholder="e.g. Apex Medical Distributors" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
+                            <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Business Email Address <span class="text-red-500">*</span></label>
+                            <input type="email" name="email" maxlength="180" value="{{ form_data.email|default:'' }}" required placeholder="procurement@hospital.com" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+                        </div>
+                        <div>
                             <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Phone / WhatsApp Number <span class="text-red-500">*</span></label>
                             <input type="tel" name="phone" maxlength="40" value="{{ form_data.phone|default:'' }}" required placeholder="+91 ..." class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Country / Destination</label>
+                            <input type="text" name="country" maxlength="100" value="{{ form_data.country|default:'' }}" placeholder="e.g. UAE, Kenya, Philippines" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
                         </div>
                         <div>
                             <label class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Product Name / Molecule <span class="text-red-500">*</span></label>

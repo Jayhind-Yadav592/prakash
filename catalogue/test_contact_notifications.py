@@ -1,0 +1,370 @@
+import io
+import json
+import time
+import urllib.error
+from unittest.mock import MagicMock, patch
+
+from django.core import mail, signing
+from django.core.cache import cache
+from django.test import Client, TestCase, override_settings
+
+import catalogue.models as catalogue_models
+import catalogue.notifications as notifications
+from catalogue.models import SecurityAuditLog
+from catalogue.security_utils import CONTACT_FORM_TS_SALT
+
+
+class _FakeHttpResponse:
+    def __init__(self, status=200, body=None):
+        self.status = status
+        self._raw = json.dumps(body or {}).encode('utf-8')
+
+    def read(self):
+        return self._raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        return False
+
+
+class ContactNotificationsTestSuite(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = Client()
+        self.csrf_client = Client(enforce_csrf_checks=True)
+        self.valid_payload = {
+            'name': 'Dr. Aarav Mehta',
+            'company': 'Apex Pharma Distributors',
+            'email': 'buyer@apexpharma.com',
+            'phone': '+971 50 123 4567',
+            'country': 'UAE',
+            'product': 'Cefazolin 1g Injection',
+            'message': 'Requesting CIF Dubai quotation for 2,000 packs with COA.',
+            'website': '',
+        }
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        DEFAULT_FROM_EMAIL='no-reply@prcsurgical.com',
+        META_WHATSAPP_ENABLED=True,
+        META_WHATSAPP_API_VERSION='v21.0',
+        META_WHATSAPP_PHONE_NUMBER_ID='123456789012345',
+        META_WHATSAPP_ACCESS_TOKEN='EAAG-mock-secret-token-xyz',
+        META_WHATSAPP_RECIPIENT_NUMBER='+91 97303 18707',
+        META_WHATSAPP_TEMPLATE_NAME='prc_new_buyer_inquiry',
+        META_WHATSAPP_TEMPLATE_LANGUAGE='en_US',
+    )
+    @patch('catalogue.notifications.urllib.request.urlopen')
+    def test_valid_submission_sends_html_email_and_meta_template_with_zero_db_storage(self, mock_urlopen):
+        mock_urlopen.return_value = _FakeHttpResponse(
+            status=200,
+            body={'messaging_product': 'whatsapp', 'messages': [{'id': 'wamid.HBgLOT'}]},
+        )
+
+        # Verify GET renders optional Company & Country fields plus honeypot/timing inputs cleanly
+        get_resp = self.client.get('/contact/')
+        self.assertEqual(get_resp.status_code, 200)
+        get_html = get_resp.content.decode('utf-8')
+        self.assertIn('name="company"', get_html)
+        self.assertIn('name="country"', get_html)
+        self.assertIn('name="website"', get_html)
+        self.assertIn('name="contact_ts"', get_html)
+
+        valid_ts = signing.dumps({'ts': round(time.time() - 10, 3)}, salt=CONTACT_FORM_TS_SALT)
+        payload = {**self.valid_payload, 'contact_ts': valid_ts}
+
+        resp = self.client.post('/contact/', payload, follow=True)
+        self.assertEqual(resp.status_code, 200)
+        resp_html = resp.content.decode('utf-8')
+        self.assertIn('via Email and WhatsApp', resp_html)
+        self.assertNotIn('EAAG-mock-secret-token-xyz', resp_html)
+
+        # 1. Verify SMTP Email structure, fields, HTML & Reply-To
+        self.assertEqual(len(mail.outbox), 1)
+        sent_email = mail.outbox[0]
+        self.assertEqual(sent_email.to, ['prcsurgical.exports@gmail.com'])
+        self.assertEqual(sent_email.reply_to, ['buyer@apexpharma.com'])
+        self.assertIn('Cefazolin 1g Injection', sent_email.subject)
+        for expected in (
+            'Dr. Aarav Mehta',
+            'Apex Pharma Distributors',
+            'buyer@apexpharma.com',
+            '+971 50 123 4567',
+            'UAE',
+            'Cefazolin 1g Injection',
+            'Requesting CIF Dubai quotation for 2,000 packs with COA.',
+        ):
+            self.assertIn(expected, sent_email.body)
+
+        html_alternatives = [body for body, mime in sent_email.alternatives if mime == 'text/html']
+        self.assertEqual(len(html_alternatives), 1)
+        for expected in (
+            'Dr. Aarav Mehta',
+            'Apex Pharma Distributors',
+            'buyer@apexpharma.com',
+            '+971 50 123 4567',
+            'UAE',
+            'Cefazolin 1g Injection',
+            'Requesting CIF Dubai quotation for 2,000 packs with COA.',
+        ):
+            self.assertIn(expected, html_alternatives[0])
+
+        # 2. Verify Official Meta WhatsApp Cloud API request shape
+        self.assertEqual(mock_urlopen.call_count, 1)
+        req_obj = mock_urlopen.call_args[0][0]
+        self.assertEqual(
+            req_obj.full_url,
+            'https://graph.facebook.com/v21.0/123456789012345/messages',
+        )
+        self.assertEqual(req_obj.get_header('Authorization'), 'Bearer EAAG-mock-secret-token-xyz')
+        wa_body = json.loads(req_obj.data.decode('utf-8'))
+        self.assertEqual(wa_body['messaging_product'], 'whatsapp')
+        self.assertEqual(wa_body['to'], '919730318707')
+        self.assertEqual(wa_body['type'], 'template')
+        self.assertEqual(wa_body['template']['name'], 'prc_new_buyer_inquiry')
+        params = [p['text'] for p in wa_body['template']['components'][0]['parameters']]
+        self.assertEqual(
+            params,
+            [
+                'Dr. Aarav Mehta',
+                'Apex Pharma Distributors',
+                'buyer@apexpharma.com',
+                '+971 50 123 4567',
+                'UAE',
+                'Cefazolin 1g Injection',
+                'Requesting CIF Dubai quotation for 2,000 packs with COA.',
+            ],
+        )
+
+        # 3. Verify zero buyer inquiry data stored anywhere in PostgreSQL/SQLite tables
+        self.assertEqual(SecurityAuditLog.objects.count(), 0)
+        self.assertFalse(hasattr(catalogue_models, 'ExportInquiry'))
+
+    @override_settings(
+        META_WHATSAPP_ENABLED=True,
+        META_WHATSAPP_API_VERSION='v21.0',
+        META_WHATSAPP_PHONE_NUMBER_ID='123456789012345',
+        META_WHATSAPP_ACCESS_TOKEN='EAAG-mock-secret-token-xyz',
+        META_WHATSAPP_RECIPIENT_NUMBER='+919730318707',
+        META_WHATSAPP_TEMPLATE_NAME='',
+    )
+    @patch('catalogue.notifications.urllib.request.urlopen')
+    def test_meta_whatsapp_text_fallback_includes_all_fields_when_template_unset(self, mock_urlopen):
+        mock_urlopen.return_value = _FakeHttpResponse(status=200, body={'messages': [{'id': 'wamid.text1'}]})
+        res = notifications.send_inquiry_whatsapp({**self.valid_payload, 'company': '', 'country': ''})
+        self.assertEqual(res, {'configured': True, 'sent': True})
+
+        req_obj = mock_urlopen.call_args[0][0]
+        wa_body = json.loads(req_obj.data.decode('utf-8'))
+        self.assertEqual(wa_body['type'], 'text')
+        self.assertIn('Dr. Aarav Mehta', wa_body['text']['body'])
+        self.assertIn('Not provided', wa_body['text']['body'])
+        self.assertIn('buyer@apexpharma.com', wa_body['text']['body'])
+        self.assertIn('+971 50 123 4567', wa_body['text']['body'])
+        self.assertIn('Cefazolin 1g Injection', wa_body['text']['body'])
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        META_WHATSAPP_ENABLED=True,
+        META_WHATSAPP_PHONE_NUMBER_ID='123456789012345',
+        META_WHATSAPP_ACCESS_TOKEN='EAAG-mock-secret-token-xyz',
+        META_WHATSAPP_RECIPIENT_NUMBER='919730318707',
+        META_WHATSAPP_TEMPLATE_NAME='prc_new_buyer_inquiry',
+    )
+    @patch('catalogue.notifications.EmailMultiAlternatives.send', side_effect=OSError('SMTP connection refused'))
+    @patch('catalogue.notifications.urllib.request.urlopen')
+    def test_email_failure_does_not_prevent_whatsapp_and_reports_honest_message(self, mock_urlopen, _mock_mail_send):
+        mock_urlopen.return_value = _FakeHttpResponse(status=200, body={'messages': [{'id': 'wamid.onlywa'}]})
+
+        resp = self.client.post('/contact/', self.valid_payload, follow=True)
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+        self.assertEqual(mock_urlopen.call_count, 1)
+        self.assertIn('via WhatsApp', html)
+        self.assertNotIn('via Email and WhatsApp', html)
+        self.assertNotIn('SMTP connection refused', html)
+        self.assertEqual(SecurityAuditLog.objects.count(), 0)
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        META_WHATSAPP_ENABLED=True,
+        META_WHATSAPP_PHONE_NUMBER_ID='123456789012345',
+        META_WHATSAPP_ACCESS_TOKEN='EAAG-mock-secret-token-xyz',
+        META_WHATSAPP_RECIPIENT_NUMBER='919730318707',
+        META_WHATSAPP_TEMPLATE_NAME='prc_new_buyer_inquiry',
+    )
+    @patch('catalogue.notifications.urllib.request.urlopen')
+    def test_whatsapp_api_failure_does_not_prevent_email_and_reports_honest_message(self, mock_urlopen):
+        err_stream = io.BytesIO(json.dumps({'error': {'message': 'Invalid OAuth', 'code': 190}}).encode('utf-8'))
+        mock_urlopen.side_effect = urllib.error.HTTPError(
+            url='https://graph.facebook.com/v21.0/123456789012345/messages',
+            code=401,
+            msg='Unauthorized',
+            hdrs=None,
+            fp=err_stream,
+        )
+
+        resp = self.client.post('/contact/', self.valid_payload, follow=True)
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('via Email', html)
+        self.assertNotIn('via Email and WhatsApp', html)
+        self.assertNotIn('Invalid OAuth', html)
+        self.assertNotIn('EAAG-mock-secret-token-xyz', html)
+        self.assertEqual(SecurityAuditLog.objects.count(), 0)
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
+        EMAIL_HOST_USER='',
+        EMAIL_HOST_PASSWORD='',
+        META_WHATSAPP_ENABLED=True,
+        META_WHATSAPP_PHONE_NUMBER_ID='123456789012345',
+        META_WHATSAPP_ACCESS_TOKEN='EAAG-mock-secret-token-xyz',
+        META_WHATSAPP_RECIPIENT_NUMBER='919730318707',
+    )
+    @patch('catalogue.notifications.urllib.request.urlopen', side_effect=TimeoutError('timed out'))
+    def test_both_channels_failed_returns_503_without_fake_success(self, _mock_urlopen):
+        resp = self.client.post('/contact/', self.valid_payload)
+        self.assertEqual(resp.status_code, 503)
+        html = resp.content.decode('utf-8')
+        self.assertIn('temporarily unable to dispatch automated inquiry alerts', html)
+        self.assertNotIn('has been sent to our export team', html)
+        self.assertEqual(SecurityAuditLog.objects.count(), 0)
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        META_WHATSAPP_ENABLED=False,
+    )
+    def test_spam_guards_honeypot_fast_submit_tampered_token_urls_and_crlf(self):
+        # 1. Honeypot filled -> 400 + zero email
+        spam_hp = {**self.valid_payload, 'website': 'https://seo-spam.example'}
+        r1 = self.client.post('/contact/', spam_hp)
+        self.assertEqual(r1.status_code, 400)
+
+        # 2. Bot speed (< 2s) -> 400 + zero email
+        fast_ts = signing.dumps({'ts': time.time()}, salt=CONTACT_FORM_TS_SALT)
+        r2 = self.client.post('/contact/', {**self.valid_payload, 'contact_ts': fast_ts})
+        self.assertEqual(r2.status_code, 400)
+
+        # 3. Tampered timestamp token -> 400 + zero email
+        r3 = self.client.post('/contact/', {**self.valid_payload, 'contact_ts': 'forged-token'})
+        self.assertEqual(r3.status_code, 400)
+
+        # 4. Link spam in name or >2 URLs in message -> 400 + zero email
+        r4 = self.client.post('/contact/', {**self.valid_payload, 'name': 'Buy https://spam.example'})
+        self.assertEqual(r4.status_code, 400)
+        r5 = self.client.post(
+            '/contact/',
+            {**self.valid_payload, 'message': 'See https://a.com https://b.com https://c.com now'},
+        )
+        self.assertEqual(r5.status_code, 400)
+
+        # 5. Header injection attempt in email -> 400 + zero email (reset cache window before 6th test request)
+        cache.clear()
+        r6 = self.client.post(
+            '/contact/',
+            {**self.valid_payload, 'email': 'buyer@apex.com\r\nBcc: evil@attacker.com'},
+        )
+        self.assertEqual(r6.status_code, 400)
+
+        # 6. Rate limiting still triggers after 5 blocked/attempted submissions in same window
+        for _ in range(4):
+            self.client.post('/contact/', {**self.valid_payload, 'website': 'bot'})
+        r_rate = self.client.post('/contact/', self.valid_payload)
+        self.assertEqual(r_rate.status_code, 429)
+
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual(SecurityAuditLog.objects.filter(event_type='CONTACT_INQUIRY_SUBMITTED').count(), 0)
+
+    def test_csrf_enforced_on_contact_post(self):
+        res = self.csrf_client.post('/contact/', self.valid_payload)
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        META_WHATSAPP_ENABLED=True,
+        META_WHATSAPP_API_VERSION='v21.0',
+        META_WHATSAPP_PHONE_NUMBER_ID='123456789012345',
+        META_WHATSAPP_ACCESS_TOKEN='EAAG-NEVER-LOG-THIS-TOKEN',
+        META_WHATSAPP_RECIPIENT_NUMBER='919730318707',
+        META_WHATSAPP_TEMPLATE_NAME='prc_new_buyer_inquiry',
+    )
+    @patch('catalogue.notifications.urllib.request.urlopen')
+    def test_logs_never_contain_tokens_or_sensitive_buyer_details(self, mock_urlopen):
+        mock_urlopen.return_value = _FakeHttpResponse(status=200, body={'messages': [{'id': 'wamid.logcheck'}]})
+        with self.assertLogs('catalogue.notifications', level='INFO') as captured:
+            notifications.dispatch_contact_inquiry_notifications(self.valid_payload)
+        joined = '\n'.join(captured.output)
+        for sensitive in (
+            'EAAG-NEVER-LOG-THIS-TOKEN',
+            'Dr. Aarav Mehta',
+            'buyer@apexpharma.com',
+            '+971 50 123 4567',
+            'Requesting CIF Dubai quotation',
+        ):
+            self.assertNotIn(sensitive, joined)
+
+        # Also verify WhatsApp error logging stays sanitized
+        mock_urlopen.side_effect = urllib.error.HTTPError(
+            url='https://graph.facebook.com/v21.0/123456789012345/messages',
+            code=403,
+            msg='Forbidden',
+            hdrs=None,
+            fp=io.BytesIO(json.dumps({'error': {'code': 10, 'message': 'App not allowed'}}).encode('utf-8')),
+        )
+        with self.assertLogs('catalogue.notifications', level='INFO') as captured_err:
+            notifications.dispatch_contact_inquiry_notifications(self.valid_payload)
+        err_logs = '\n'.join(captured_err.output)
+        self.assertNotIn('EAAG-NEVER-LOG-THIS-TOKEN', err_logs)
+        self.assertNotIn('buyer@apexpharma.com', err_logs)
+        self.assertIn('status=403', err_logs)
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        META_WHATSAPP_ENABLED=False,
+    )
+    def test_html_email_escapes_xss_and_no_twilio_present(self):
+        import inspect
+
+        notif_source = inspect.getsource(notifications).lower()
+        self.assertNotIn('twilio', notif_source)
+        self.assertIn('graph.facebook.com', notif_source)
+
+        xss_payload = {
+            **self.valid_payload,
+            'company': '<script>alert(1)</script> Global Med',
+            'message': 'Need <b>1000</b> packs <script>evil()</script>',
+        }
+        resp = self.client.post('/contact/', xss_payload)
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        html_alt = [body for body, mime in mail.outbox[0].alternatives if mime == 'text/html'][0]
+        self.assertNotIn('<script>alert(1)</script>', html_alt)
+        self.assertIn('&lt;script&gt;alert(1)&lt;/script&gt;', html_alt)
+        self.assertNotIn('<script>evil()</script>', html_alt)
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
+        EMAIL_HOST='smtp.gmail.com',
+        EMAIL_PORT=587,
+        EMAIL_USE_TLS=True,
+        EMAIL_HOST_USER='prcsurgical.exports@gmail.com',
+        EMAIL_HOST_PASSWORD='mock-app-password',
+        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        META_WHATSAPP_ENABLED=False,
+    )
+    @patch('catalogue.notifications.EmailMultiAlternatives.send', return_value=1)
+    def test_smtp_backend_dispatches_with_credentials_and_reply_to(self, mock_smtp_send):
+        resp = self.client.post('/contact/', self.valid_payload)
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(mock_smtp_send.call_count, 1)
+        self.assertEqual(SecurityAuditLog.objects.count(), 0)

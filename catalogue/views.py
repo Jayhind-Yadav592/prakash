@@ -25,9 +25,12 @@ from .seo_utils import (
     fit_title,
     get_site_base_url,
 )
+from .notifications import dispatch_contact_inquiry_notifications
 from .security_utils import (
     api_json_error,
+    check_contact_spam_submission,
     check_rate_limit,
+    generate_contact_form_token,
     get_client_ip,
     get_user_role,
     log_security_event,
@@ -590,26 +593,48 @@ def contact(request):
         if not allowed:
             log_security_event(request, 'CONTACT_RATE_LIMIT', severity='WARNING', details='Contact form rate limit exceeded')
             messages.error(request, f'Too many inquiry submissions. Please wait {max(1, retry_after // 60)} minute(s) or contact us via email/WhatsApp.')
-            return render(request, 'contact.html', static_seo, status=429)
+            return render(request, 'contact.html', {'contact_ts': generate_contact_form_token(), **static_seo}, status=429)
+
+        is_spam, _ = check_contact_spam_submission(request.POST)
+        if is_spam:
+            messages.error(request, 'Your inquiry could not be verified. Please wait a moment and resubmit without extra links.')
+            return render(request, 'contact.html', {'contact_ts': generate_contact_form_token(), **static_seo}, status=400)
 
         errors, cleaned = validate_contact_payload(request.POST)
         if errors:
             for err in errors:
                 messages.error(request, err)
-            return render(request, 'contact.html', {'form_data': cleaned, **static_seo}, status=400)
+            return render(request, 'contact.html', {'form_data': cleaned, 'contact_ts': generate_contact_form_token(), **static_seo}, status=400)
 
-        log_security_event(
+        delivery = dispatch_contact_inquiry_notifications(cleaned)
+        email_sent = delivery['email_sent']
+        whatsapp_sent = delivery['whatsapp_sent']
+
+        if email_sent and whatsapp_sent:
+            messages.success(
+                request,
+                'Thank you. Your wholesale inquiry has been sent to our export team via Email and WhatsApp. Our desk will respond shortly.'
+            )
+            return redirect('catalogue:contact')
+        if email_sent:
+            messages.success(
+                request,
+                'Thank you. Your wholesale inquiry has been sent to our export team via Email. Our desk will respond shortly.'
+            )
+            return redirect('catalogue:contact')
+        if whatsapp_sent:
+            messages.success(
+                request,
+                'Thank you. Your wholesale inquiry has been sent to our export team via WhatsApp. Our desk will respond shortly.'
+            )
+            return redirect('catalogue:contact')
+
+        messages.error(
             request,
-            'CONTACT_INQUIRY_SUBMITTED',
-            severity='INFO',
-            details=f"Product inquiry received (product={cleaned['product'][:80]})"
+            'We are temporarily unable to dispatch automated inquiry alerts. Please contact our export desk directly at prcsurgical.exports@gmail.com or +91 97303 18707.'
         )
-        messages.success(
-            request,
-            'Thank you. Your formal wholesale inquiry has been validated and logged. Our export desk will respond shortly.'
-        )
-        return redirect('catalogue:contact')
-    return render(request, 'contact.html', static_seo)
+        return render(request, 'contact.html', {'form_data': cleaned, 'contact_ts': generate_contact_form_token(), **static_seo}, status=503)
+    return render(request, 'contact.html', {'contact_ts': generate_contact_form_token(), **static_seo})
 
 def faq(request):
     return render(request, 'faq.html', {

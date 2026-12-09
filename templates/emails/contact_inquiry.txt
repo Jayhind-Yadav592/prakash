@@ -1,0 +1,15 @@
+New Wholesale Contact Inquiry - {{ site_name }}
+
+Buyer Name: {{ inquiry.name }}
+Company Name: {{ inquiry.company|default:"Not provided" }}
+Business Email: {{ inquiry.email }}
+Phone / WhatsApp: {{ inquiry.phone }}
+Country: {{ inquiry.country|default:"Not provided" }}
+Product Name: {{ inquiry.product }}
+
+Message:
+{{ inquiry.message }}
+
+---
+Reply-To: {{ inquiry.email }}
+Submitted at: {{ submitted_at|date:"Y-m-d H:i:s" }} UTC via {{ site_url }}/contact/
