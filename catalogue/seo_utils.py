@@ -519,7 +519,7 @@ SITE_EXPORT_FAQS = [
     ),
     (
         'How can I contact PRC Surgical?',
-        'You can reach us directly via email at prcsurgical.exports@gmail.com or via phone/WhatsApp at +91 97303 18707. Our registered business address is Bhiwandi, Maharashtra – 421302, India.',
+        'You can reach us directly via email at info@prcsurgical.com or via phone/WhatsApp at +91 97303 18707. Our registered business address is Bhiwandi, Maharashtra – 421302, India.',
     ),
 ]
 
@@ -555,7 +555,7 @@ def seo_context(request):
         'contactPoint': {
             '@type': 'ContactPoint',
             'telephone': '+91-97303-18707',
-            'email': 'prcsurgical.exports@gmail.com',
+            'email': 'info@prcsurgical.com',
             'contactType': 'sales',
             'availableLanguage': ['English'],
         },

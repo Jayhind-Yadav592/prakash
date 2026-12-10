@@ -47,7 +47,7 @@ class ContactNotificationsTestSuite(TestCase):
 
     @override_settings(
         EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
-        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        INQUIRY_RECIPIENT_EMAIL='info@prcsurgical.com',
         DEFAULT_FROM_EMAIL='no-reply@prcsurgical.com',
         META_WHATSAPP_ENABLED=True,
         META_WHATSAPP_API_VERSION='v21.0',
@@ -82,11 +82,14 @@ class ContactNotificationsTestSuite(TestCase):
         self.assertIn('via Email and WhatsApp', resp_html)
         self.assertNotIn('EAAG-mock-secret-token-xyz', resp_html)
 
-        # 1. Verify SMTP Email structure, fields, HTML & Reply-To
+        # 1. Verify SMTP Email structure, fields, HTML, Display From & Reply-To
         self.assertEqual(len(mail.outbox), 1)
         sent_email = mail.outbox[0]
-        self.assertEqual(sent_email.to, ['prcsurgical.exports@gmail.com'])
+        self.assertEqual(sent_email.to, ['info@prcsurgical.com'])
         self.assertEqual(sent_email.reply_to, ['buyer@apexpharma.com'])
+        self.assertIn('Dr. Aarav Mehta (PRC SURGICAL)', sent_email.from_email)
+        self.assertIn('no-reply@prcsurgical.com', sent_email.from_email)
+        self.assertNotEqual(sent_email.from_email, sent_email.to[0])
         self.assertIn('Cefazolin 1g Injection', sent_email.subject)
         for expected in (
             'Dr. Aarav Mehta',
@@ -168,7 +171,7 @@ class ContactNotificationsTestSuite(TestCase):
 
     @override_settings(
         EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
-        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        INQUIRY_RECIPIENT_EMAIL='info@prcsurgical.com',
         META_WHATSAPP_ENABLED=True,
         META_WHATSAPP_PHONE_NUMBER_ID='123456789012345',
         META_WHATSAPP_ACCESS_TOKEN='EAAG-mock-secret-token-xyz',
@@ -191,7 +194,7 @@ class ContactNotificationsTestSuite(TestCase):
 
     @override_settings(
         EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
-        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        INQUIRY_RECIPIENT_EMAIL='info@prcsurgical.com',
         META_WHATSAPP_ENABLED=True,
         META_WHATSAPP_PHONE_NUMBER_ID='123456789012345',
         META_WHATSAPP_ACCESS_TOKEN='EAAG-mock-secret-token-xyz',
@@ -289,7 +292,7 @@ class ContactNotificationsTestSuite(TestCase):
 
     @override_settings(
         EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
-        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        INQUIRY_RECIPIENT_EMAIL='info@prcsurgical.com',
         META_WHATSAPP_ENABLED=True,
         META_WHATSAPP_API_VERSION='v21.0',
         META_WHATSAPP_PHONE_NUMBER_ID='123456789012345',
@@ -329,7 +332,7 @@ class ContactNotificationsTestSuite(TestCase):
 
     @override_settings(
         EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
-        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        INQUIRY_RECIPIENT_EMAIL='info@prcsurgical.com',
         META_WHATSAPP_ENABLED=False,
     )
     def test_html_email_escapes_xss_and_no_twilio_present(self):
@@ -357,9 +360,9 @@ class ContactNotificationsTestSuite(TestCase):
         EMAIL_HOST='smtp.gmail.com',
         EMAIL_PORT=587,
         EMAIL_USE_TLS=True,
-        EMAIL_HOST_USER='prcsurgical.exports@gmail.com',
+        EMAIL_HOST_USER='alerts-sender@example.com',
         EMAIL_HOST_PASSWORD='mock-app-password',
-        INQUIRY_RECIPIENT_EMAIL='prcsurgical.exports@gmail.com',
+        INQUIRY_RECIPIENT_EMAIL='info@prcsurgical.com',
         META_WHATSAPP_ENABLED=False,
     )
     @patch('catalogue.notifications.EmailMultiAlternatives.send', return_value=1)

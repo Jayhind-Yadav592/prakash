@@ -631,7 +631,7 @@ def contact(request):
 
         messages.error(
             request,
-            'We are temporarily unable to dispatch automated inquiry alerts. Please contact our export desk directly at prcsurgical.exports@gmail.com or +91 97303 18707.'
+            'We are temporarily unable to dispatch automated inquiry alerts. Please contact our export desk directly at info@prcsurgical.com or +91 97303 18707.'
         )
         return render(request, 'contact.html', {'form_data': cleaned, 'contact_ts': generate_contact_form_token(), **static_seo}, status=503)
     return render(request, 'contact.html', {'contact_ts': generate_contact_form_token(), **static_seo})

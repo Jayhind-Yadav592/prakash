@@ -269,7 +269,7 @@ DEFAULT_FROM_EMAIL = os.environ.get(
 ).strip()
 INQUIRY_RECIPIENT_EMAIL = os.environ.get(
     'INQUIRY_RECIPIENT_EMAIL',
-    'prcsurgical.exports@gmail.com',
+    'info@prcsurgical.com',
 ).strip()
 
 # Official Meta WhatsApp Cloud API only (graph.facebook.com)

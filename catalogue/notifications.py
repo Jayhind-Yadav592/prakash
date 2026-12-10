@@ -8,6 +8,7 @@ import logging
 import re
 import urllib.error
 import urllib.request
+from email.utils import formataddr, parseaddr
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -66,7 +67,9 @@ def send_inquiry_email(inquiry: dict) -> dict:
 
     clean_inquiry = _build_inquiry_context(inquiry)
     recipient = (getattr(settings, 'INQUIRY_RECIPIENT_EMAIL', '') or '').strip()
-    from_email = (getattr(settings, 'DEFAULT_FROM_EMAIL', '') or '').strip() or 'no-reply@prcsurgical.com'
+    raw_from = (getattr(settings, 'DEFAULT_FROM_EMAIL', '') or '').strip() or 'no-reply@prcsurgical.com'
+    _, sender_addr = parseaddr(raw_from)
+    sender_addr = _clean_single_line(sender_addr or raw_from, 180)
     site_url = (getattr(settings, 'SITE_BASE_URL', '') or 'https://prcsurgical.com').strip().rstrip('/')
 
     context = {
@@ -78,6 +81,8 @@ def send_inquiry_email(inquiry: dict) -> dict:
 
     subject_product = _clean_single_line(clean_inquiry['product'], 80)
     subject_name = _clean_single_line(clean_inquiry['name'], 60)
+    from_display = f'{subject_name} (PRC SURGICAL)' if subject_name else 'PRC SURGICAL Export Desk'
+    from_header = formataddr((from_display, sender_addr))
     subject = f"[PRC SURGICAL Inquiry] {subject_product} - {subject_name}"
     reply_to_email = _clean_single_line(clean_inquiry['email'], 180)
     reply_to_list = [reply_to_email] if reply_to_email else []
@@ -89,7 +94,7 @@ def send_inquiry_email(inquiry: dict) -> dict:
         message = EmailMultiAlternatives(
             subject=subject,
             body=text_body,
-            from_email=from_email,
+            from_email=from_header,
             to=[recipient],
             reply_to=reply_to_list,
         )
