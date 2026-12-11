@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{{ seo_title|default:"Therapeutic Category | PRC SURGICAL" }}{% endblock %}
 
 {% block content %}
@@ -142,15 +143,15 @@
                         <i class="{{ theme.icon }} text-2xl sm:text-3xl"></i>
                     </div>
                     <div>
-                        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#14233B] tracking-tight">{{ category.name }}</h1>
+                        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#14233B] tracking-tight">{% if condition %}{{ condition.name }} — {{ category.name }}{% else %}{{ category.name }}{% endif %}</h1>
                         <span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold border mt-1.5 {{ theme.badge_bg }}">
-                            {{ category.item_count }}+ Products Available
+                            {% if condition %}{{ page_obj.paginator.count }} Products Available{% else %}{{ category.item_count }}+ Products Available{% endif %}
                         </span>
                     </div>
                 </div>
                 <p class="text-[#52627A] text-sm sm:text-base mb-0 leading-relaxed font-normal">Explore verified medicines used in the treatment and management of {% if condition %}{{ condition.name|lower }} ({{ category.name|lower }}){% else %}{{ category.name|lower }}{% endif %}. Information provided is for educational and wholesale ordering purposes.</p>
             </div>
-            <div class="absolute right-0 top-0 bottom-0 w-1/3 hidden md:block opacity-40" style="background-image: url('/media/branding/category_hero.jpg'); background-size: cover; background-position: center; mask-image: linear-gradient(to right, transparent, black); -webkit-mask-image: linear-gradient(to right, transparent, black);">
+            <div class="absolute right-0 top-0 bottom-0 w-1/3 hidden md:block opacity-40" style="background-image: url('{% static 'branding/category_hero.webp' %}'); background-size: cover; background-position: center; mask-image: linear-gradient(to right, transparent, black); -webkit-mask-image: linear-gradient(to right, transparent, black);">
             </div>
         </div>
 
@@ -195,7 +196,7 @@
             {% for med in page_obj %}
             <div class="card h-full p-2.5 sm:p-4 flex flex-col hover:shadow-card-hover transition-all duration-200 border border-[#D9E7F5] rounded-2xl bg-white group hover:border-primary/50 hover:-translate-y-1">
                 <div class="aspect-square w-full flex-shrink-0 bg-[#F8FBFF] flex items-center justify-center rounded-xl mb-2.5 sm:mb-3 p-2 overflow-hidden border border-[#D9E7F5] group-hover:bg-white transition-colors">
-                    <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}" class="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105" loading="lazy">
+                    <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}{% if med.form %} ({{ med.form }}){% endif %}" class="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105" loading="lazy" width="300" height="300">
                 </div>
                 
                 <div class="flex items-center justify-between gap-1.5 mb-1.5 min-w-0">

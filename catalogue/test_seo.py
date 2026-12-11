@@ -225,6 +225,17 @@ class ComprehensiveSEOTestSuite(TestCase):
         self.assertNotIn('price', prod)
         self.assertNotIn('aggregateRating', prod)
 
+        # Phase 7: semantic heading order (no H3 before H2), descriptive alt, and condition cross-link
+        first_h2 = med_html.find('<h2')
+        first_h3 = med_html.find('<h3')
+        self.assertNotEqual(first_h2, -1)
+        self.assertTrue(first_h3 == -1 or first_h2 < first_h3, 'Found <h3> before <h2> on medicine detail page')
+        self.assertIn('Amoxicillin 500mg Capsule (Capsule) - Wholesale Supply by PRC SURGICAL', med_html)
+        self.assertIn('href="/health-categories/antibiotics/respiratory-infections/"', med_html)
+
+        cond_html = self.client.get('/health-categories/antibiotics/respiratory-infections/').content.decode('utf-8')
+        self.assertRegex(cond_html, r'<h1[^>]*>Respiratory Infections — Antibiotics</h1>')
+
         med_no_faq_html = self.client.get('/medicines/azithromycin-250mg-tablet/').content.decode('utf-8')
         no_faq_blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', med_no_faq_html, re.S)]
         self.assertNotIn('FAQPage', [b['@type'] for b in no_faq_blocks])
@@ -233,6 +244,45 @@ class ComprehensiveSEOTestSuite(TestCase):
         cat_blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', cat_html, re.S)]
         self.assertIn('BreadcrumbList', [b['@type'] for b in cat_blocks])
         self.assertIn('CollectionPage', [b['@type'] for b in cat_blocks])
+
+        home_html = self.client.get('/').content.decode('utf-8')
+        home_blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', home_html, re.S)]
+        home_types = [b['@type'] for b in home_blocks]
+        self.assertEqual(home_types, ['Organization', 'WebSite', 'WholesaleStore'])
+        website_schema = [b for b in home_blocks if b['@type'] == 'WebSite'][0]
+        self.assertEqual(website_schema['name'], 'PRC SURGICAL')
+        self.assertIn('PRC Surgical', website_schema['alternateName'])
+        self.assertIn('/medicines/?q={search_term_string}', website_schema['potentialAction']['target']['urlTemplate'])
+        local_schema = [b for b in home_blocks if b['@type'] == 'WholesaleStore'][0]
+        self.assertEqual(local_schema['address']['postalCode'], '421308')
+        self.assertEqual(local_schema['address']['streetAddress'], 'Ambika Nagar, Wani Ali')
+        self.assertEqual(local_schema['telephone'], '+91-97303-18707')
+        self.assertEqual(local_schema['email'], 'info@prcsurgical.com')
+        self.assertIn('<title>PRC SURGICAL | Medical &amp; Surgical Supplies Wholesaler India</title>', home_html)
+        self.assertIn('Ambika Nagar, Wani Ali, Bhiwandi, Maharashtra 421308, India', home_html)
+        self.assertLessEqual(len(re.findall(r'<link[^>]+rel="preconnect"', home_html)), 4)
+        self.assertIn('prc_logo', home_html)
+        self.assertIn('wide_product_range', home_html)
+        self.assertIn('.webp', home_html)
+        self.assertIn('https://www.googletagmanager.com/gtag/js?id=G-EBGLCKNY2B', home_html)
+        self.assertIn("gtag('config', 'G-EBGLCKNY2B')", home_html)
+
+        with override_settings(GA4_MEASUREMENT_ID="G-BAD';alert(1);//"):
+            bad_ga_html = self.client.get('/').content.decode('utf-8')
+            self.assertNotIn('googletagmanager.com/gtag/js', bad_ga_html)
+            self.assertNotIn('alert(1)', bad_ga_html)
+
+        for disallowed in ('/search/?q=test', '/dashboard/login/'):
+            dis_html = self.client.get(disallowed).content.decode('utf-8')
+            self.assertNotIn('googletagmanager.com/gtag/js', dis_html)
+
+        for info_url in ('/about/', '/contact/'):
+            info_html = self.client.get(info_url).content.decode('utf-8')
+            info_blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', info_html, re.S)]
+            info_types = [b['@type'] for b in info_blocks]
+            self.assertIn('BreadcrumbList', info_types)
+            self.assertIn('WholesaleStore', info_types)
+            self.assertNotIn('WebSite', info_types)
 
         faq_html = self.client.get('/faq/').content.decode('utf-8')
         self.assertNotIn('SearchAction', faq_html)
@@ -304,10 +354,11 @@ class ComprehensiveSEOTestSuite(TestCase):
         # Previously 404 category assets now resolve cleanly to existing static file
         self.assertNotIn('sexual-health.webp', self.missing_asset_cat.get_image_url())
 
-        # Unverified claims must never appear in templates
+        # Unverified claims and outdated PIN 421302 must never appear in templates
         from django.conf import settings
         tpl_files = glob.glob(os.path.join(settings.BASE_DIR, 'templates', '**', '*.html'), recursive=True)
         for fp in tpl_files:
             txt = open(fp, encoding='utf-8').read()
             m = re.search(r'\b(ISO[\s\-]*13485|ISO[\s\-]*9001|best|guaranteed)\b', txt, re.I)
             self.assertIsNone(m, f'Banned/unverified term {m.group(0) if m else ""} found in {fp}')
+            self.assertNotIn('421302', txt, f'Outdated PIN 421302 found in {fp}')

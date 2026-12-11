@@ -354,7 +354,7 @@ def resolve_media_url(img_field):
 
 
 def _resolve_existing_media_url(img_field):
-    """Return resolved image URL if remote (`https://`) or actually present on local disk."""
+    """Return resolved image URL if remote (`https://`) or actually present on local disk (preferring WebP sibling)."""
     url = resolve_media_url(img_field)
     if not url:
         return ""
@@ -362,8 +362,14 @@ def _resolve_existing_media_url(img_field):
         import os
         from django.conf import settings
         rel = url[len('/media/'):].lstrip('/')
-        if not os.path.isfile(os.path.join(settings.MEDIA_ROOT, rel)):
+        full_path = os.path.join(settings.MEDIA_ROOT, rel)
+        if not os.path.isfile(full_path):
             return ""
+        root_rel, ext = os.path.splitext(rel)
+        if ext.lower() not in ('.webp', '.avif'):
+            webp_rel = root_rel + '.webp'
+            if os.path.isfile(os.path.join(settings.MEDIA_ROOT, webp_rel)):
+                return f"/media/{webp_rel.replace(os.sep, '/')}"
     return url
 
 

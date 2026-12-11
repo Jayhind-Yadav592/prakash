@@ -1,11 +1,15 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{{ seo_title|default:"Therapeutic Categories Bulk Export Supply | PRC SURGICAL" }}{% endblock %}
 
 {% block hero %}
 <!-- Full-Width Compact Header Hero -->
 <div class="relative w-full overflow-hidden border-b border-[#D9E7F5] shadow-sm min-h-[160px] sm:min-h-[200px] flex items-center">
     <!-- Background Image -->
-    <img src="/media/branding/health_categories_hero.jpg" alt="Health Categories" class="absolute inset-0 w-full h-full object-cover">
+    <picture class="absolute inset-0 w-full h-full pointer-events-none">
+        <source srcset="{% static 'branding/health_categories_hero.webp' %}" type="image/webp">
+        <img src="{% static 'branding/health_categories_hero.jpg' %}" alt="Health Categories" class="w-full h-full object-cover" width="1200" height="670" loading="eager" fetchpriority="high">
+    </picture>
     <!-- Full-Width Contrast Gradient Overlay -->
     <div class="absolute inset-0 bg-gradient-to-r from-[#142B45]/95 via-[#142B45]/85 to-[#142B45]/50"></div>
     <div class="absolute inset-0 bg-primary/20 mix-blend-overlay"></div>
@@ -53,7 +57,7 @@
     <a href="{% url 'catalogue:category_detail' category.slug %}" class="group h-full bg-white rounded-2xl border border-[#D9E7F5] shadow-card hover:shadow-card-hover transition-all duration-300 hover:-translate-y-1.5 flex flex-col p-3.5 sm:p-4 {{ theme.border_color }}">
         <!-- Medical Category Visual Image -->
         <div class="w-full aspect-[4/3] flex-shrink-0 rounded-xl overflow-hidden bg-[#F8FBFF] mb-3 sm:mb-3.5 relative border border-[#D9E7F5]">
-            <img src="{{ category.get_image_url }}" alt="{{ category.name }}" class="w-full h-full object-cover select-none group-hover:scale-105 transition-transform duration-500 ease-out" loading="lazy">
+            <img src="{{ category.get_image_url }}" alt="{{ category.name }} - Wholesale Medical &amp; Pharmaceutical Category" class="w-full h-full object-cover select-none group-hover:scale-105 transition-transform duration-500 ease-out" loading="lazy" width="400" height="300">
         </div>
         
         <!-- Category Title -->

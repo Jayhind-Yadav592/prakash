@@ -390,6 +390,9 @@ class SecurityHardeningTestSuite(TestCase):
         self.assertEqual(home['X-Frame-Options'], 'DENY')
         self.assertEqual(home['X-Content-Type-Options'], 'nosniff')
         self.assertIn("frame-ancestors 'none'", home['Content-Security-Policy'])
+        self.assertIn("object-src 'none'", home['Content-Security-Policy'])
+        self.assertIn('https://www.googletagmanager.com', home['Content-Security-Policy'])
+        self.assertIn('https://www.google-analytics.com', home['Content-Security-Policy'])
         self.assertIn('Permissions-Policy', home)
         self.assertEqual(home['Referrer-Policy'], 'strict-origin-when-cross-origin')
 

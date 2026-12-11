@@ -30,9 +30,6 @@
     <link rel="apple-touch-icon" href="{% static 'favicon.png' %}?v=2">
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://res.cloudinary.com">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -269,6 +266,15 @@
         }
     </style>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    {% if ga4_measurement_id %}
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga4_measurement_id }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', '{{ ga4_measurement_id }}');
+    </script>
+    {% endif %}
 </head>
 <body class="flex flex-col min-h-screen pb-20 md:pb-0">
     <!-- Top Bar -->
@@ -293,7 +299,10 @@
             <!-- Logo -->
             <a href="{% url 'catalogue:home' %}" class="flex items-center group flex-shrink-0 notranslate min-w-0" translate="no">
                 <div class="w-10 h-10 sm:w-11 sm:h-11 xl:w-12 xl:h-12 rounded-xl bg-white border border-[#D9E7F5] p-0.5 flex items-center justify-center mr-2 sm:mr-2.5 shadow-sm group-hover:scale-105 group-hover:border-[#0878D1]/50 transition-all flex-shrink-0 overflow-hidden">
-                    <img src="{% static 'branding/prc_logo.png' %}" alt="PRC Surgical Logo" class="w-full h-full object-contain select-none">
+                    <picture class="w-full h-full flex items-center justify-center">
+                        <source srcset="{% static 'branding/prc_logo.webp' %}" type="image/webp">
+                        <img src="{% static 'branding/prc_logo.png' %}" alt="PRC Surgical Logo" class="w-full h-full object-contain select-none" width="48" height="48">
+                    </picture>
                 </div>
                 <div class="min-w-0">
                     <div class="text-base sm:text-xl xl:text-2xl font-black leading-tight tracking-tight text-[#14233B] group-hover:text-[#0878D1] transition-colors truncate whitespace-nowrap">PRC SURGICAL</div>
@@ -483,7 +492,10 @@
         <div class="p-5 border-b border-[#D9E7F5]/15 flex items-center justify-between bg-[#0D1F33]">
             <div class="flex items-center notranslate" translate="no">
                 <div class="w-10 h-10 rounded-xl bg-white p-0.5 flex items-center justify-center mr-2.5 shadow-md flex-shrink-0 overflow-hidden">
-                    <img src="{% static 'branding/prc_logo.png' %}" alt="PRC Surgical Logo" class="w-full h-full object-contain select-none">
+                    <picture class="w-full h-full flex items-center justify-center">
+                        <source srcset="{% static 'branding/prc_logo.webp' %}" type="image/webp">
+                        <img src="{% static 'branding/prc_logo.png' %}" alt="PRC Surgical Logo" class="w-full h-full object-contain select-none" width="40" height="40" loading="lazy">
+                    </picture>
                 </div>
                 <div>
                     <div class="font-extrabold text-base text-white">PRC SURGICAL</div>
@@ -604,7 +616,10 @@
             <div>
                 <a href="{% url 'catalogue:home' %}" class="flex items-center mb-4 notranslate" translate="no">
                     <div class="w-12 h-12 rounded-xl bg-white p-1 flex items-center justify-center mr-3 shadow-md flex-shrink-0 overflow-hidden">
-                        <img src="{% static 'branding/prc_logo.png' %}" alt="PRC Surgical Logo" class="w-full h-full object-contain select-none">
+                        <picture class="w-full h-full flex items-center justify-center">
+                            <source srcset="{% static 'branding/prc_logo.webp' %}" type="image/webp">
+                            <img src="{% static 'branding/prc_logo.png' %}" alt="PRC Surgical Logo" class="w-full h-full object-contain select-none" width="48" height="48" loading="lazy">
+                        </picture>
                     </div>
                     <div>
                         <div class="text-xl font-extrabold leading-tight tracking-wide text-white">PRC SURGICAL</div>
@@ -664,7 +679,7 @@
                     {% comment %} <li><a href="https://wa.me/918956669024?text=Hello%20PRC%20Surgical,%20I%20have%20an%20inquiry." target="_blank" rel="noopener noreferrer" class="hover:text-cyan-300 transition flex items-center"><i class="fab fa-whatsapp mr-2 text-cyan-400"></i> +91 8956669024 (24/7)</a></li> {% endcomment %}
                     <li><a href="mailto:info@prcsurgical.com" class="hover:text-cyan-300 transition flex items-start"><i class="fas fa-envelope mr-2 mt-1 flex-shrink-0 text-cyan-400"></i> <span>Help | 24×7 Helpdesk - info@prcsurgical.com</span></a></li>
                     <li><span class="flex items-start text-slate-200"><i class="fas fa-industry mr-2 mt-1 flex-shrink-0 text-cyan-400"></i> <span>Wholesale pharmaceuticals &amp; manufacturing</span></span></li>
-                    <li><a href="https://maps.google.com/?q=India" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-300 transition flex items-center"><i class="fas fa-map-marker-alt mr-2 text-cyan-400"></i> India</a></li>
+                    <li><a href="https://maps.google.com/?q=Ambika+Nagar,+Wani+Ali,+Bhiwandi,+Maharashtra+421308,+India" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-300 transition flex items-start"><i class="fas fa-map-marker-alt mr-2 mt-1 flex-shrink-0 text-cyan-400"></i> <span>Ambika Nagar, Wani Ali, Bhiwandi, Maharashtra 421308, India</span></a></li>
                 </ul>
             </div>
         </div>

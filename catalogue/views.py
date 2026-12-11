@@ -17,9 +17,11 @@ from .seo_utils import (
     build_collection_json_ld,
     build_condition_seo,
     build_faq_json_ld,
+    build_local_business_json_ld,
     build_medicine_json_ld,
     build_medicine_seo,
     build_static_seo,
+    build_website_json_ld,
     extract_medicine_faq_pairs,
     fit_meta_description,
     fit_title,
@@ -224,6 +226,7 @@ def home(request):
         'all_gallery_medicines': all_gallery_medicines,
         'featured_medicines': featured_medicines,
         'stats': stats,
+        'json_ld_list': [build_website_json_ld(), build_local_business_json_ld()],
         **build_static_seo('home'),
     })
 
@@ -575,18 +578,33 @@ def search_suggest(request):
     return resp
 
 def about(request):
-    return render(request, 'about.html', build_static_seo('about'))
+    return render(request, 'about.html', {
+        **build_static_seo('about'),
+        'json_ld_list': [
+            build_breadcrumb_json_ld([('Home', '/'), ('About Us', '/about/')]),
+            build_local_business_json_ld(),
+        ],
+    })
 
 def quality_standards(request):
     all_categories = get_categories_with_counts()
     return render(request, 'quality_standards.html', {
         'all_categories': all_categories,
         'nav_active': 'quality_standards',
+        'json_ld_list': [
+            build_breadcrumb_json_ld([('Home', '/'), ('Quality Standards', '/quality-standards/')]),
+        ],
         **build_static_seo('quality_standards'),
     })
 
 def contact(request):
-    static_seo = build_static_seo('contact')
+    static_seo = {
+        **build_static_seo('contact'),
+        'json_ld_list': [
+            build_breadcrumb_json_ld([('Home', '/'), ('Contact Us', '/contact/')]),
+            build_local_business_json_ld(),
+        ],
+    }
     if request.method == 'POST':
         client_ip = get_client_ip(request)
         allowed, _, retry_after = check_rate_limit('contact_submit', client_ip, limit=5, window_seconds=900)
@@ -639,7 +657,10 @@ def contact(request):
 def faq(request):
     return render(request, 'faq.html', {
         **build_static_seo('faq'),
-        'json_ld_list': [build_faq_json_ld(SITE_EXPORT_FAQS)],
+        'json_ld_list': [
+            build_breadcrumb_json_ld([('Home', '/'), ('FAQ', '/faq/')]),
+            build_faq_json_ld(SITE_EXPORT_FAQS),
+        ],
     })
 
 def disclaimer(request):

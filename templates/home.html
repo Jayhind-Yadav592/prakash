@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}{{ seo_title|default:"Wholesale Pharmaceutical & Surgical Exporter | PRC SURGICAL" }}{% endblock %}
+{% block title %}{{ seo_title|default:"PRC SURGICAL | Medical & Surgical Supplies Wholesaler India" }}{% endblock %}
 
 {% block hero %}
 <section id="heroSection" class="relative w-full overflow-hidden border-b border-[#D9E7F5] shadow-xs mb-3 sm:mb-5 md:mb-8" style="background-color: #0B1E38; transition: background-color 850ms ease;">
@@ -257,7 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 <!-- Stats Bar with Live Counter Animation -->
 <div class="text-center mb-5 sm:mb-7">
-    <h1 class="text-xl sm:text-3xl font-extrabold text-[#14233B] tracking-tight">Wholesale Pharmaceutical &amp; Surgical Exporter from India</h1>
+    <h1 class="text-xl sm:text-3xl font-extrabold text-[#14233B] tracking-tight">PRC SURGICAL — Medical &amp; Surgical Supplies Wholesaler &amp; Exporter, India</h1>
 </div>
 <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5 mb-8 sm:mb-12 md:mb-16 reveal-on-scroll">
     <div class="card p-3.5 sm:p-5 md:p-6 text-center border border-[#D9E7F5] border-t-4 border-t-[#0878D1] bg-white group">
@@ -288,7 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <!-- Card 1: Wide Product Range -->
         <div class="card p-0 overflow-hidden border border-[#D9E7F5] rounded-xl sm:rounded-2xl bg-white hover:shadow-card-hover transition-all duration-300 group hover:-translate-y-1.5 flex flex-col shadow-xs">
             <div class="relative aspect-[16/10] w-full flex-shrink-0 overflow-hidden bg-slate-100">
-                <img src="/media/branding/wide_product_range.jpg" alt="Wide Product Range" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy">
+                <picture class="block w-full h-full"><source srcset="{% static 'branding/wide_product_range.webp' %}" type="image/webp"><img src="{% static 'branding/wide_product_range.jpg' %}" alt="Wide Product Range" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" width="1200" height="670"></picture>
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-slate-900/10 to-transparent"></div>
                 <span class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 bg-white/95 backdrop-blur-sm text-primary text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shadow-sm border border-white/60">
                     <i class="fas fa-boxes-stacked mr-1 sm:mr-1.5 text-cyan-600"></i> {{ stats.sku_count|default:220 }}+ Verified SKUs
@@ -303,7 +303,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <!-- Card 2: Competitive Bulk Pricing -->
         <div class="card p-0 overflow-hidden border border-[#D9E7F5] rounded-xl sm:rounded-2xl bg-white hover:shadow-card-hover transition-all duration-300 group hover:-translate-y-1.5 flex flex-col shadow-xs">
             <div class="relative aspect-[16/10] w-full flex-shrink-0 overflow-hidden bg-slate-100">
-                <img src="/media/branding/bulk_pricing.jpg" alt="Competitive Bulk Pricing" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy">
+                <picture class="block w-full h-full"><source srcset="{% static 'branding/bulk_pricing.webp' %}" type="image/webp"><img src="{% static 'branding/bulk_pricing.jpg' %}" alt="Competitive Bulk Pricing" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" width="1200" height="670"></picture>
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-slate-900/10 to-transparent"></div>
                 <span class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 bg-white/95 backdrop-blur-sm text-emerald-800 text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shadow-sm border border-white/60">
                     <i class="fas fa-tags mr-1 sm:mr-1.5 text-emerald-600"></i> Wholesale Tier Rates
@@ -318,7 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <!-- Card 3: Dedicated Account Support -->
         <div class="card p-0 overflow-hidden border border-[#D9E7F5] rounded-xl sm:rounded-2xl bg-white hover:shadow-card-hover transition-all duration-300 group hover:-translate-y-1.5 flex flex-col shadow-xs">
             <div class="relative aspect-[16/10] w-full flex-shrink-0 overflow-hidden bg-slate-100">
-                <img src="/media/branding/dedicated_support.jpg" alt="Dedicated Account Support" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy">
+                <picture class="block w-full h-full"><source srcset="{% static 'branding/dedicated_support.webp' %}" type="image/webp"><img src="{% static 'branding/dedicated_support.jpg' %}" alt="Dedicated Account Support" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" width="1200" height="896"></picture>
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-slate-900/10 to-transparent"></div>
                 <span class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 bg-white/95 backdrop-blur-sm text-purple-800 text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shadow-sm border border-white/60">
                     <i class="fas fa-headset mr-1 sm:mr-1.5 text-purple-600"></i> Dedicated Manager
@@ -337,7 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <!-- Browse Medicines -->
     <div class="relative overflow-hidden rounded-xl sm:rounded-2xl border border-blue-200 shadow-md hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 group min-h-[200px] sm:min-h-[260px] flex flex-col justify-end p-4 sm:p-6 md:p-8">
         <!-- Background Image with Zoom on Hover -->
-        <img src="/media/branding/browse_catalog_bg.jpg" alt="Browse Full Catalog" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy">
+        <picture class="absolute inset-0 w-full h-full pointer-events-none"><source srcset="{% static 'branding/browse_catalog_bg.webp' %}" type="image/webp"><img src="{% static 'branding/browse_catalog_bg.jpg' %}" alt="Browse Full Catalog" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" width="1200" height="670"></picture>
         <!-- Gradient Overlay for Contrast & Readability -->
         <div class="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-900/85 to-slate-900/50"></div>
         <div class="absolute inset-0 bg-primary/20 mix-blend-overlay"></div>
@@ -366,7 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <!-- Browse Categories -->
     <div class="relative overflow-hidden rounded-xl sm:rounded-2xl border border-teal-200 shadow-md hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 group min-h-[200px] sm:min-h-[260px] flex flex-col justify-end p-4 sm:p-6 md:p-8">
         <!-- Background Image with Zoom on Hover -->
-        <img src="/media/branding/browse_categories_bg.jpg" alt="Browse by Health Category" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy">
+        <picture class="absolute inset-0 w-full h-full pointer-events-none"><source srcset="{% static 'branding/browse_categories_bg.webp' %}" type="image/webp"><img src="{% static 'branding/browse_categories_bg.jpg' %}" alt="Browse by Health Category" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" width="1200" height="670"></picture>
         <!-- Gradient Overlay for Contrast & Readability -->
         <div class="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-900/85 to-slate-900/50"></div>
         <div class="absolute inset-0 bg-teal-500/20 mix-blend-overlay"></div>
@@ -416,7 +416,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <a href="{% url 'catalogue:category_detail' category.slug %}" class="group h-full bg-white rounded-xl sm:rounded-2xl border border-[#D9E7F5] shadow-card hover:shadow-card-hover hover:border-[#0878D1] transition-all duration-300 hover:-translate-y-1.5 flex flex-col p-2 sm:p-2.5 md:p-3 {{ theme.border_color }}">
             <!-- Medical Category Visual Image -->
             <div class="w-full aspect-[4/3] flex-shrink-0 rounded-lg sm:rounded-xl overflow-hidden bg-[#F8FBFF] mb-1.5 sm:mb-2.5 relative border border-[#D9E7F5]">
-                <img src="{{ category.get_image_url }}" alt="{{ category.name }}" class="w-full h-full object-cover select-none group-hover:scale-105 transition-transform duration-500 ease-out" loading="lazy">
+                <img src="{{ category.get_image_url }}" alt="{{ category.name }}" class="w-full h-full object-cover select-none group-hover:scale-105 transition-transform duration-500 ease-out" loading="lazy" width="400" height="300">
             </div>
             
             <!-- Category Title -->
@@ -463,7 +463,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="card card-img-zoom p-2 sm:p-3 md:p-4 flex flex-col h-full group bg-white border border-[#D9E7F5] rounded-xl sm:rounded-2xl shadow-card hover:shadow-card-hover hover:border-[#0878D1] transition-all">
             <!-- Product Image Container -->
             <div class="aspect-square w-full flex-shrink-0 bg-[#F8FBFF] flex items-center justify-center rounded-lg sm:rounded-xl mb-2 sm:mb-2.5 p-2 overflow-hidden border border-[#D9E7F5]/70 relative">
-                <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}" class="w-full h-full object-contain select-none group-hover:scale-105 transition-transform duration-300" loading="lazy">
+                <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}" class="w-full h-full object-contain select-none group-hover:scale-105 transition-transform duration-300" loading="lazy" width="300" height="300">
             </div>
             
             <!-- Title -->
@@ -519,7 +519,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <!-- 1. OMP / GMP Certified Card -->
         <a href="{% url 'catalogue:quality_standards' %}#gmp" class="group block relative rounded-2xl sm:rounded-3xl overflow-hidden border border-[#D9E7F5] bg-white shadow-card hover:shadow-card-hover transition-all duration-300 hover:-translate-y-1.5 hover:border-[#0878D1]" title="View GMP Certification Standards">
             <div class="relative w-full aspect-[16/9] overflow-hidden bg-slate-50">
-                <img src="{% static 'branding/gmp_certified.jpg' %}" alt="GMP Certified Pharmaceutical Standard" class="w-full h-full object-cover select-none group-hover:scale-[1.03] transition-transform duration-500 ease-out" loading="lazy">
+                <picture class="block w-full h-full"><source srcset="{% static 'branding/gmp_certified.webp' %}" type="image/webp"><img src="{% static 'branding/gmp_certified.jpg' %}" alt="GMP Certified Pharmaceutical Standard" class="w-full h-full object-cover select-none group-hover:scale-[1.03] transition-transform duration-500 ease-out" loading="lazy" width="1024" height="571"></picture>
                 <!-- Subtle Gradient Hover Overlay -->
                 <div class="absolute inset-0 bg-gradient-to-t from-primary/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
                 <!-- Interactive Action Pill (Touch & Mobile Friendly) -->
@@ -533,7 +533,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <!-- 2. WHO Certified Card -->
         <a href="{% url 'catalogue:quality_standards' %}#who" class="group block relative rounded-2xl sm:rounded-3xl overflow-hidden border border-[#D9E7F5] bg-white shadow-card hover:shadow-card-hover transition-all duration-300 hover:-translate-y-1.5 hover:border-[#0878D1]" title="View WHO Certified Guidelines">
             <div class="relative w-full aspect-[16/9] overflow-hidden bg-slate-50">
-                <img src="{% static 'branding/who_certified.jpg' %}" alt="WHO Certified Global Guidelines" class="w-full h-full object-cover select-none group-hover:scale-[1.03] transition-transform duration-500 ease-out" loading="lazy">
+                <picture class="block w-full h-full"><source srcset="{% static 'branding/who_certified.webp' %}" type="image/webp"><img src="{% static 'branding/who_certified.jpg' %}" alt="WHO Certified Global Guidelines" class="w-full h-full object-cover select-none group-hover:scale-[1.03] transition-transform duration-500 ease-out" loading="lazy" width="1200" height="670"></picture>
                 <!-- Subtle Gradient Hover Overlay -->
                 <div class="absolute inset-0 bg-gradient-to-t from-primary/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
                 <!-- Interactive Action Pill (Touch & Mobile Friendly) -->
@@ -547,7 +547,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <!-- 3. Quality Control Card -->
         <a href="{% url 'catalogue:quality_standards' %}#quality-control" class="group block relative rounded-2xl sm:rounded-3xl overflow-hidden border border-[#D9E7F5] bg-white shadow-card hover:shadow-card-hover transition-all duration-300 hover:-translate-y-1.5 hover:border-[#0878D1]" title="View Analytical Quality Control Protocols">
             <div class="relative w-full aspect-[16/9] overflow-hidden bg-slate-50">
-                <img src="{% static 'branding/quality_control.jpg' %}" alt="Quality Control Analytical Testing" class="w-full h-full object-cover select-none group-hover:scale-[1.03] transition-transform duration-500 ease-out" loading="lazy">
+                <picture class="block w-full h-full"><source srcset="{% static 'branding/quality_control.webp' %}" type="image/webp"><img src="{% static 'branding/quality_control.jpg' %}" alt="Quality Control Analytical Testing" class="w-full h-full object-cover select-none group-hover:scale-[1.03] transition-transform duration-500 ease-out" loading="lazy" width="1200" height="670"></picture>
                 <!-- Subtle Gradient Hover Overlay -->
                 <div class="absolute inset-0 bg-gradient-to-t from-primary/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
                 <!-- Interactive Action Pill (Touch & Mobile Friendly) -->
@@ -564,7 +564,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <div class="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-blue-900/50 shadow-2xl mx-0 p-4 sm:p-8 md:p-12 mb-8 sm:mb-10 reveal-on-scroll bg-slate-950 group">
     <!-- 3D Background Image Layer -->
     <div class="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
-        <img src="{% static 'branding/signup_simple_3d_bg.jpg' %}" alt="3D Pharmaceutical Facility" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out" style="image-rendering: -webkit-optimize-contrast; filter: contrast(1.08) brightness(0.75);" loading="lazy">
+        <picture class="block w-full h-full"><source srcset="{% static 'branding/signup_simple_3d_bg.webp' %}" type="image/webp"><img src="{% static 'branding/signup_simple_3d_bg.jpg' %}" alt="3D Pharmaceutical Facility" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out" style="image-rendering: -webkit-optimize-contrast; filter: contrast(1.08) brightness(0.75);" loading="lazy" width="1440" height="600"></picture>
         <!-- Smart Multi-Layer Gradient Overlays for high text contrast & rich depth -->
         <div class="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-900/85 to-blue-950/80"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-slate-950/60"></div>

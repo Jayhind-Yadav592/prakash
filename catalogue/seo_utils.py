@@ -17,6 +17,33 @@ from django.utils.safestring import mark_safe
 ROBOTS_BLOCKED_PREFIXES = ('/admin/', '/dashboard/', '/search/', '/api/')
 BRAND_SUFFIX = ' | PRC SURGICAL'
 BANNED_CLAIMS_RE = re.compile(r'\b(best|guaranteed?|cure[sd]?|treats?|#1|iso[\s\-]*13485)\b', re.IGNORECASE)
+GA4_ID_RE = re.compile(r'^G-[A-Z0-9]{6,20}$')
+
+BUSINESS_NAME = 'PRC SURGICAL'
+BUSINESS_ALTERNATE_NAMES = ['PRC Surgical', 'PRC Surgical Wholesale Distribution', 'prcsurgical.com']
+BUSINESS_STREET = 'Ambika Nagar, Wani Ali'
+BUSINESS_CITY = 'Bhiwandi'
+BUSINESS_STATE = 'Maharashtra'
+BUSINESS_PIN = '421308'
+BUSINESS_COUNTRY = 'IN'
+BUSINESS_ADDRESS_DISPLAY = f'{BUSINESS_STREET}, {BUSINESS_CITY}, {BUSINESS_STATE} – {BUSINESS_PIN}, India'
+BUSINESS_SAME_AS = [
+    'https://www.linkedin.com/in/prakash-r-choudhary-b3809527b?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+    'https://x.com/PRCSURGICAL',
+    'https://www.instagram.com/prc__surgical/',
+]
+
+
+def _build_postal_address() -> dict:
+    """Return shared verified PostalAddress payload for Organization and LocalBusiness schemas."""
+    return {
+        '@type': 'PostalAddress',
+        'streetAddress': BUSINESS_STREET,
+        'addressLocality': BUSINESS_CITY,
+        'addressRegion': BUSINESS_STATE,
+        'postalCode': BUSINESS_PIN,
+        'addressCountry': BUSINESS_COUNTRY,
+    }
 
 
 def get_site_base_url() -> str:
@@ -33,6 +60,29 @@ def get_site_object():
 def is_robots_disallowed_path(path: str) -> bool:
     clean = path or '/'
     return any(clean.startswith(prefix) for prefix in ROBOTS_BLOCKED_PREFIXES)
+
+
+def is_preview_request(request) -> bool:
+    """Return True only for Vercel/Render preview hosts or preview env deployments."""
+    host_only = (request.get_host() or '').split(':')[0].lower() if request else ''
+    primary_host = urllib.parse.urlparse(get_site_base_url()).netloc.split(':')[0].lower()
+    return (
+        getattr(settings, 'VERCEL_ENV', '') == 'preview'
+        or bool(getattr(settings, 'RENDER_PREVIEW', False))
+        or (
+            (host_only.endswith('.vercel.app') or host_only.endswith('.onrender.com'))
+            and bool(primary_host)
+            and host_only != primary_host
+        )
+    )
+
+
+def get_active_ga4_id(request, path: str) -> str:
+    """Return validated GA4 Measurement ID only on public non-preview production pages."""
+    if getattr(settings, 'DEBUG', False) or is_robots_disallowed_path(path) or is_preview_request(request):
+        return ''
+    raw = str(getattr(settings, 'GA4_MEASUREMENT_ID', '') or '').strip().upper()
+    return raw if GA4_ID_RE.match(raw) else ''
 
 
 def build_absolute_url(path_or_url: str) -> str:
@@ -242,8 +292,8 @@ def build_condition_seo(category, condition, page_num: int = None) -> dict:
 
 STATIC_PAGE_SEO = {
     'home': (
-        'Wholesale Pharmaceutical & Surgical Exporter | PRC SURGICAL',
-        'Wholesale pharmaceutical exporter from India supplying bulk medicines and surgical and orthopedic supplies to international importers and hospitals.',
+        'PRC SURGICAL | Medical & Surgical Supplies Wholesaler India',
+        'PRC SURGICAL is a medical and surgical supplies wholesaler in Bhiwandi, India exporting bulk medicines and hospital consumables to licensed global buyers.',
         'branding/wide_product_range.jpg',
     ),
     'medicines': (
@@ -519,9 +569,52 @@ SITE_EXPORT_FAQS = [
     ),
     (
         'How can I contact PRC Surgical?',
-        'You can reach us directly via email at info@prcsurgical.com or via phone/WhatsApp at +91 97303 18707. Our registered business address is Bhiwandi, Maharashtra – 421302, India.',
+        f'You can reach us directly via email at info@prcsurgical.com or via phone/WhatsApp at +91 97303 18707. Our registered business address is {BUSINESS_ADDRESS_DISPLAY}.',
     ),
 ]
+
+
+def build_website_json_ld() -> str:
+    """Build homepage-only WebSite JSON-LD supporting Google site name selection and SearchAction."""
+    base_url = get_site_base_url()
+    return safe_json_ld({
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        '@id': base_url + '/#website',
+        'name': BUSINESS_NAME,
+        'alternateName': BUSINESS_ALTERNATE_NAMES,
+        'url': base_url + '/',
+        'potentialAction': {
+            '@type': 'SearchAction',
+            'target': {
+                '@type': 'EntryPoint',
+                'urlTemplate': base_url + '/medicines/?q={search_term_string}',
+            },
+            'query-input': 'required name=search_term_string',
+        },
+    })
+
+
+def build_local_business_json_ld() -> str:
+    """Build WholesaleStore (LocalBusiness) JSON-LD using verified NAP without fabricated claims."""
+    base_url = get_site_base_url()
+    logo_url = build_absolute_url(static('branding/prc_logo.png'))
+    og_image = build_absolute_url(static('branding/wide_product_range.jpg'))
+    return safe_json_ld({
+        '@context': 'https://schema.org',
+        '@type': 'WholesaleStore',
+        '@id': base_url + '/#localbusiness',
+        'name': BUSINESS_NAME,
+        'alternateName': 'PRC Surgical',
+        'description': 'Medical and surgical supplies wholesaler and pharmaceutical merchant exporter in Bhiwandi, Maharashtra, India.',
+        'url': base_url + '/',
+        'logo': logo_url,
+        'image': og_image,
+        'telephone': '+91-97303-18707',
+        'email': 'info@prcsurgical.com',
+        'address': _build_postal_address(),
+        'sameAs': BUSINESS_SAME_AS,
+    })
 
 
 def seo_context(request):
@@ -534,7 +627,8 @@ def seo_context(request):
     org_schema = {
         '@context': 'https://schema.org',
         '@type': 'Organization',
-        'name': 'PRC SURGICAL',
+        '@id': base_url + '/#organization',
+        'name': BUSINESS_NAME,
         'alternateName': 'PRC Surgical Wholesale Distribution',
         'url': base_url + '/',
         'logo': default_logo_url,
@@ -544,14 +638,7 @@ def seo_context(request):
             'name': 'Prakash R Choudhary',
             'jobTitle': 'Chief Executive Officer',
         },
-        'address': {
-            '@type': 'PostalAddress',
-            'streetAddress': 'Bhiwandi',
-            'addressLocality': 'Bhiwandi',
-            'addressRegion': 'Maharashtra',
-            'postalCode': '421302',
-            'addressCountry': 'IN',
-        },
+        'address': _build_postal_address(),
         'contactPoint': {
             '@type': 'ContactPoint',
             'telephone': '+91-97303-18707',
@@ -559,11 +646,7 @@ def seo_context(request):
             'contactType': 'sales',
             'availableLanguage': ['English'],
         },
-        'sameAs': [
-            'https://www.linkedin.com/in/prakash-r-choudhary-b3809527b?utm_source=share_via&utm_content=profile&utm_medium=member_android',
-            'https://x.com/PRCSURGICAL',
-            'https://www.instagram.com/prc__surgical/',
-        ],
+        'sameAs': BUSINESS_SAME_AS,
     }
 
     published_regions = []
@@ -579,6 +662,7 @@ def seo_context(request):
         'SITE_BASE_URL': base_url,
         'canonical_url': build_canonical_url(request),
         'is_robots_disallowed': is_robots_disallowed_path(path),
+        'ga4_measurement_id': get_active_ga4_id(request, path),
         'default_og_image': default_og_image,
         'org_json_ld': safe_json_ld(org_schema),
         'published_regions': published_regions,

@@ -292,6 +292,7 @@ else:
     SITE_BASE_URL = 'https://prakash-murex.vercel.app'
 VERCEL_ENV = os.environ.get('VERCEL_ENV', '').strip().lower()
 CANONICAL_REDIRECT_ENABLED = os.environ.get('CANONICAL_REDIRECT_ENABLED', 'False').lower() in ('true', '1', 't')
+GA4_MEASUREMENT_ID = os.environ.get('GA4_MEASUREMENT_ID', 'G-EBGLCKNY2B').strip()
 
 # ---------------------------------------------------------------------------
 # Internationalization & Static Assets

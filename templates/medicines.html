@@ -328,7 +328,7 @@
             <div class="card h-full p-2.5 sm:p-4 flex flex-col hover:shadow-lg transition-all duration-300 border border-[#D9E7F5] rounded-2xl bg-white group hover:border-primary/40 hover:-translate-y-1">
                 <!-- Image Container -->
                 <div class="aspect-square w-full flex-shrink-0 bg-[#F8FBFF] flex items-center justify-center rounded-xl mb-2.5 sm:mb-3 p-2 overflow-hidden border border-[#D9E7F5]/80 group-hover:bg-white transition-colors">
-                    <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" loading="lazy">
+                    <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}{% if med.form %} ({{ med.form }}){% endif %}" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" loading="lazy" width="300" height="300">
                 </div>
                 
                 <!-- Badges -->
@@ -361,7 +361,7 @@
             {% empty %}
             <div class="col-span-full py-12 text-center text-[#52627A] card bg-white rounded-2xl p-8 border border-[#D9E7F5]">
                 <i class="fas fa-prescription-bottle text-5xl text-slate-300 mb-3 block"></i>
-                <h3 class="font-extrabold text-lg text-[#14233B] mb-1">No medicines found matching your criteria</h3>
+                <h2 class="font-extrabold text-lg text-[#14233B] mb-1">No medicines found matching your criteria</h2>
                 <p class="text-sm text-[#52627A] mb-4">Try clearing filters or searching for another medicine name.</p>
                 <a href="{% url 'catalogue:medicine_list' %}" class="btn-primary text-xs sm:text-sm inline-flex items-center gap-1 font-bold">Reset Filters</a>
             </div>
@@ -373,7 +373,7 @@
             {% for med in page_obj %}
             <div class="card p-4 sm:p-5 flex flex-col sm:flex-row items-center hover:shadow-lg transition-all duration-300 border border-[#D9E7F5] rounded-2xl bg-white group hover:border-primary/40">
                 <div class="w-28 h-28 sm:w-36 sm:h-36 bg-[#F8FBFF] flex items-center justify-center rounded-xl mb-3 sm:mb-0 sm:mr-5 flex-shrink-0 p-2 border border-[#D9E7F5]/80">
-                    <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}" class="max-h-full max-w-full object-contain transition-transform group-hover:scale-105" loading="lazy">
+                    <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}{% if med.form %} ({{ med.form }}){% endif %}" class="max-h-full max-w-full object-contain transition-transform group-hover:scale-105" loading="lazy" width="300" height="300">
                 </div>
                 <div class="flex-grow min-w-0 text-center sm:text-left mb-3 sm:mb-0 w-full">
                     <div class="flex items-center justify-center sm:justify-start gap-2 mb-1.5">
@@ -393,7 +393,7 @@
             {% empty %}
             <div class="py-12 text-center text-[#52627A] card bg-white rounded-2xl p-8 border border-[#D9E7F5]">
                 <i class="fas fa-prescription-bottle text-5xl text-slate-300 mb-3 block"></i>
-                <h3 class="font-extrabold text-lg text-[#14233B] mb-1">No medicines found</h3>
+                <h2 class="font-extrabold text-lg text-[#14233B] mb-1">No medicines found</h2>
                 <a href="{% url 'catalogue:medicine_list' %}" class="btn-primary text-xs sm:text-sm inline-flex items-center gap-1 mt-2 font-bold">Reset Filters</a>
             </div>
             {% endfor %}

@@ -23,6 +23,7 @@ from .security_utils import (
     record_failed_login,
     reset_failed_login,
 )
+from .seo_utils import is_preview_request
 
 # Paths commonly probed by automated vulnerability scanners & bots
 SCANNER_PATH_RE = re.compile(
@@ -174,20 +175,22 @@ class SecurityHeadersMiddleware:
         response = self.get_response(request)
         path = request.path or ''
 
-        # Strict Content-Security-Policy calibrated to allow site's existing Tailwind/Fonts/Translate assets
+        # Strict Content-Security-Policy calibrated to allow site's existing Tailwind/Fonts/Translate/GA4 assets
         upgrade_directive = "upgrade-insecure-requests; " if (not settings.DEBUG and request.is_secure()) else ""
         csp = (
             "default-src 'self'; "
             "script-src 'self' 'unsafe-inline' 'unsafe-eval' "
             "https://cdn.tailwindcss.com https://translate.google.com "
-            "https://translate.googleapis.com https://translate-pa.googleapis.com https://www.gstatic.com; "
+            "https://translate.googleapis.com https://translate-pa.googleapis.com https://www.gstatic.com "
+            "https://www.googletagmanager.com https://www.google-analytics.com; "
             "style-src 'self' 'unsafe-inline' "
             "https://fonts.googleapis.com https://cdnjs.cloudflare.com "
             "https://www.gstatic.com https://translate.googleapis.com; "
             "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
             "img-src 'self' data: blob: https://res.cloudinary.com "
-            "https://*.gstatic.com https://*.googleapis.com https:; "
-            "connect-src 'self' https://translate.googleapis.com https://translate-pa.googleapis.com https://translate.google.com; "
+            "https://*.gstatic.com https://*.googleapis.com https://www.google-analytics.com https://www.googletagmanager.com https:; "
+            "connect-src 'self' https://translate.googleapis.com https://translate-pa.googleapis.com https://translate.google.com "
+            "https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; "
             "frame-src 'self' https://translate.google.com; "
             "object-src 'none'; "
             "base-uri 'self'; "
@@ -210,18 +213,7 @@ class SecurityHeadersMiddleware:
             response['Expires'] = '0'
 
         # Emit X-Robots-Tag: noindex on Vercel/Render preview deployments only (never on primary production)
-        host_only = (request.get_host() or '').split(':')[0].lower()
-        primary_host = urllib.parse.urlparse(getattr(settings, 'SITE_BASE_URL', '')).netloc.split(':')[0].lower()
-        is_preview = (
-            getattr(settings, 'VERCEL_ENV', '') == 'preview'
-            or getattr(settings, 'RENDER_PREVIEW', False)
-            or (
-                (host_only.endswith('.vercel.app') or host_only.endswith('.onrender.com'))
-                and primary_host
-                and host_only != primary_host
-            )
-        )
-        if is_preview:
+        if is_preview_request(request):
             response['X-Robots-Tag'] = 'noindex, nofollow'
 
         return response

@@ -35,7 +35,7 @@
     <div class="w-full lg:w-1/3 flex-shrink-0">
         <!-- Main Image Container -->
         <div class="card p-6 flex flex-col items-center justify-center min-h-[300px] md:min-h-[340px] relative group bg-white border border-[#D9E7F5] shadow-card rounded-2xl overflow-hidden">
-            <img src="{{ medicine.get_display_image_url }}" alt="{{ medicine.name }}" class="max-h-64 max-w-full object-contain transition-transform duration-300 group-hover:scale-105" loading="eager" fetchpriority="high">
+            <img src="{{ medicine.get_display_image_url }}" alt="{{ medicine.name }}{% if medicine.form %} ({{ medicine.form }}){% endif %} - Wholesale Supply by PRC SURGICAL" class="max-h-64 max-w-full object-contain transition-transform duration-300 group-hover:scale-105" loading="eager" fetchpriority="high" width="400" height="400">
             
             <!-- Prescription Status Badge -->
             {% if medicine.prescription_required %}
@@ -86,9 +86,15 @@
             </a>
             {% endif %}
             {% if medicine.subcategory %}
-            <span class="inline-block px-3 py-1 bg-[#EAF5FF] text-primary rounded-lg text-xs font-bold border border-[#D9E7F5]">
-                <i class="fas fa-ribbon mr-1"></i> {{ medicine.subcategory.name }}
-            </span>
+                {% if medicine.category %}
+                <a href="{% url 'catalogue:condition_detail' medicine.category.slug medicine.subcategory.slug %}" class="inline-block px-3 py-1 bg-[#EAF5FF] text-primary rounded-lg text-xs font-bold hover:bg-primary hover:text-white transition-colors border border-[#D9E7F5]">
+                    <i class="fas fa-ribbon mr-1"></i> {{ medicine.subcategory.name }}
+                </a>
+                {% else %}
+                <span class="inline-block px-3 py-1 bg-[#EAF5FF] text-primary rounded-lg text-xs font-bold border border-[#D9E7F5]">
+                    <i class="fas fa-ribbon mr-1"></i> {{ medicine.subcategory.name }}
+                </span>
+                {% endif %}
             {% endif %}
             {% if medicine.form %}
             <span class="inline-block px-3 py-1 bg-[#F8FBFF] text-[#14233B] rounded-lg text-xs font-bold border border-[#D9E7F5]">
@@ -160,7 +166,7 @@
         <!-- Related Category Card -->
         {% if medicine.category %}
         <div class="card p-4 border border-[#D9E7F5] rounded-xl bg-white shadow-card">
-            <h3 class="text-xs font-extrabold text-[#52627A] uppercase tracking-wider mb-2">Therapeutic Category</h3>
+            <h2 class="text-xs font-extrabold text-[#52627A] uppercase tracking-wider mb-2">Therapeutic Category</h2>
             <a href="{% url 'catalogue:category_detail' medicine.category.slug %}" class="flex items-center justify-between p-3 rounded-xl bg-[#F8FBFF] hover:bg-[#E7F1FC] border border-[#D9E7F5] transition-colors">
                 <div class="flex items-center">
                     <div class="w-9 h-9 rounded-full bg-[#EAF5FF] text-primary flex items-center justify-center font-bold text-sm mr-2.5">
@@ -175,7 +181,7 @@
 
         <!-- Share & Save -->
         <div class="card p-4 border border-[#D9E7F5] rounded-xl bg-white shadow-card">
-            <h3 class="font-extrabold text-xs uppercase text-[#52627A] tracking-wider mb-2.5">Share Drug Information</h3>
+            <h2 class="font-extrabold text-xs uppercase text-[#52627A] tracking-wider mb-2.5">Share Drug Information</h2>
             <div class="flex items-center gap-2">
                 <a href="https://api.whatsapp.com/send?text=Check out drug information for {{ medicine.name }}: {{ request.build_absolute_uri }}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-xl border border-[#D9E7F5] flex items-center justify-center text-green-600 hover:bg-[#E7F1FC] transition-colors shadow-2xs" title="Share via WhatsApp" aria-label="Share via WhatsApp">
                     <i class="fab fa-whatsapp text-lg"></i>
@@ -215,19 +221,19 @@
         <div id="tab-panel-overview" class="monograph-tab-panel">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-[#F8FBFF] p-6 rounded-2xl border border-[#D9E7F5]">
-                    <h3 class="font-extrabold text-base sm:text-lg text-[#14233B] mb-3 flex items-center">
+                    <h2 class="font-extrabold text-base sm:text-lg text-[#14233B] mb-3 flex items-center">
                         <span class="w-8 h-8 rounded-lg bg-[#EAF5FF] text-primary flex items-center justify-center mr-2.5 text-sm"><i class="fas fa-info-circle"></i></span>
                         Medicine Overview
-                    </h3>
+                    </h2>
                     <p class="text-sm sm:text-base text-[#52627A] leading-relaxed font-normal">
                         {{ medicine.overview|default:medicine.description }}
                     </p>
                 </div>
                 <div class="bg-[#F8FBFF] p-6 rounded-2xl border border-[#D9E7F5]">
-                    <h3 class="font-extrabold text-base sm:text-lg text-[#14233B] mb-3 flex items-center">
+                    <h2 class="font-extrabold text-base sm:text-lg text-[#14233B] mb-3 flex items-center">
                         <span class="w-8 h-8 rounded-lg bg-[#EAF5FF] text-primary flex items-center justify-center mr-2.5 text-sm"><i class="fas fa-check-circle"></i></span>
                         Indications & Approved Uses
-                    </h3>
+                    </h2>
                     <p class="text-sm sm:text-base text-[#52627A] leading-relaxed font-normal">
                         {{ medicine.uses|default:"Indicated for the treatment and symptom management of conditions within its therapeutic class under appropriate clinical supervision." }}
                     </p>
@@ -238,10 +244,10 @@
         <!-- 2. Tab Panel: Mechanism of Action / How It Works -->
         <div id="tab-panel-mechanism" class="monograph-tab-panel hidden">
             <div class="bg-gradient-to-br from-[#EAF5FF] via-white to-[#F8FBFF] p-6 sm:p-7 rounded-2xl border border-[#D9E7F5]">
-                <h3 class="font-extrabold text-lg sm:text-xl text-[#14233B] mb-3.5 flex items-center">
+                <h2 class="font-extrabold text-lg sm:text-xl text-[#14233B] mb-3.5 flex items-center">
                     <span class="w-9 h-9 rounded-xl bg-[#EAF5FF] text-primary flex items-center justify-center mr-3 text-base"><i class="fas fa-dna"></i></span>
                     How {{ medicine.name }} Works in the Body
-                </h3>
+                </h2>
                 <p class="text-sm sm:text-base text-[#52627A] leading-relaxed font-normal">
                     {{ medicine.how_it_works|default:medicine.overview|default:"This medication acts on targeted cellular receptors and physiological pathways to manage indicated health conditions effectively." }}
                 </p>
@@ -252,10 +258,10 @@
         <div id="tab-panel-dosage" class="monograph-tab-panel hidden">
             <div class="bg-[#EAF5FF]/60 p-6 sm:p-7 rounded-2xl border border-[#D9E7F5] space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-[#D9E7F5]">
-                    <h3 class="font-extrabold text-lg sm:text-xl text-[#14233B] flex items-center">
+                    <h2 class="font-extrabold text-lg sm:text-xl text-[#14233B] flex items-center">
                         <span class="w-9 h-9 rounded-xl bg-[#EAF5FF] text-primary flex items-center justify-center mr-3 text-base"><i class="fas fa-prescription-bottle-alt"></i></span>
                         Dosage & Administration Guidelines
-                    </h3>
+                    </h2>
                     <span class="text-xs sm:text-sm font-bold bg-white text-primary px-3.5 py-1 rounded-full border border-[#D9E7F5]">Route: {{ medicine.route|default:"Oral" }}</span>
                 </div>
                 <div class="text-sm sm:text-base text-[#52627A] leading-relaxed space-y-3 font-normal">
@@ -273,10 +279,10 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <!-- Common Side Effects -->
                 <div class="p-6 rounded-2xl bg-amber-50/60 border border-amber-200">
-                    <h3 class="font-extrabold text-base sm:text-lg text-[#14233B] mb-3 flex items-center">
+                    <h2 class="font-extrabold text-base sm:text-lg text-[#14233B] mb-3 flex items-center">
                         <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center mr-2.5 text-sm"><i class="fas fa-exclamation-triangle"></i></span>
                         Common Side Effects
-                    </h3>
+                    </h2>
                     <p class="text-sm sm:text-base text-[#52627A] leading-relaxed font-normal">
                         {{ medicine.side_effects|default:"Generally well tolerated. Mild digestive discomfort, nausea, dizziness, or headache may occur in some individuals." }}
                     </p>
@@ -284,10 +290,10 @@
 
                 <!-- Serious Warnings -->
                 <div class="p-6 rounded-2xl bg-red-50/60 border border-red-200">
-                    <h3 class="font-extrabold text-base sm:text-lg text-red-800 mb-3 flex items-center">
+                    <h2 class="font-extrabold text-base sm:text-lg text-red-800 mb-3 flex items-center">
                         <span class="w-8 h-8 rounded-lg bg-red-100 text-red-700 flex items-center justify-center mr-2.5 text-sm"><i class="fas fa-bell"></i></span>
                         Seek Immediate Medical Attention If:
-                    </h3>
+                    </h2>
                     <p class="text-sm sm:text-base text-red-950 leading-relaxed font-medium">
                         {{ medicine.serious_side_effects|default:"Discontinue use and seek urgent medical attention if you experience difficulty breathing, swelling of the face/throat, severe skin rash, or unusual heartbeat." }}
                     </p>
@@ -295,10 +301,10 @@
 
                 <!-- Warnings & Precautions -->
                 <div class="p-6 rounded-2xl bg-[#F8FBFF] border border-[#D9E7F5]">
-                    <h3 class="font-extrabold text-base sm:text-lg text-[#14233B] mb-3 flex items-center">
+                    <h2 class="font-extrabold text-base sm:text-lg text-[#14233B] mb-3 flex items-center">
                         <span class="w-8 h-8 rounded-lg bg-[#EAF5FF] text-primary flex items-center justify-center mr-2.5 text-sm"><i class="fas fa-shield-alt"></i></span>
                         Warnings & Precautions
-                    </h3>
+                    </h2>
                     <p class="text-sm sm:text-base text-[#52627A] leading-relaxed font-normal">
                         {{ medicine.precautions|default:"Consult your doctor before use if you are pregnant, planning pregnancy, breastfeeding, or have pre-existing liver, kidney, or heart conditions." }}
                     </p>
@@ -306,10 +312,10 @@
 
                 <!-- Contraindications & Drug Interactions -->
                 <div class="p-6 rounded-2xl bg-[#EAF5FF]/60 border border-[#D9E7F5]">
-                    <h3 class="font-extrabold text-base sm:text-lg text-[#14233B] mb-3 flex items-center">
+                    <h2 class="font-extrabold text-base sm:text-lg text-[#14233B] mb-3 flex items-center">
                         <span class="w-8 h-8 rounded-lg bg-[#E7F1FC] text-primary flex items-center justify-center mr-2.5 text-sm"><i class="fas fa-ban"></i></span>
                         Contraindications & Drug Interactions
-                    </h3>
+                    </h2>
                     <div class="text-sm sm:text-base text-[#52627A] leading-relaxed space-y-2.5 font-normal">
                         <div>
                             <strong class="text-[#14233B] font-bold block text-xs uppercase tracking-wider mb-0.5">Contraindications:</strong>
@@ -328,10 +334,10 @@
 
         <!-- 5. Tab Panel: FAQs -->
         <div id="tab-panel-faqs" class="monograph-tab-panel hidden">
-            <h3 class="font-extrabold text-lg sm:text-xl text-[#14233B] mb-4 flex items-center">
+            <h2 class="font-extrabold text-lg sm:text-xl text-[#14233B] mb-4 flex items-center">
                 <span class="w-9 h-9 rounded-xl bg-[#EAF5FF] text-primary flex items-center justify-center mr-3 text-base"><i class="fas fa-comments"></i></span>
                 Frequently Asked Questions for {{ medicine.name }}
-            </h3>
+            </h2>
             <div class="space-y-3.5">
                 {% if medicine.faqs %}
                     {% for faq in medicine.faqs %}
@@ -404,7 +410,7 @@
         {% for rel in related_medicines %}
         <div class="card p-2.5 sm:p-4 flex flex-col hover:shadow-card-hover transition-all border border-[#D9E7F5] rounded-2xl bg-white h-full group hover:border-primary/40">
             <div class="aspect-square w-full flex-shrink-0 bg-[#F8FBFF] flex items-center justify-center rounded-xl mb-2.5 sm:mb-3 p-2 overflow-hidden border border-[#D9E7F5] group-hover:bg-white transition-colors">
-                <img src="{{ rel.get_display_image_url }}" alt="{{ rel.name }}" class="w-full h-full object-contain transition-transform group-hover:scale-105" loading="lazy">
+                <img src="{{ rel.get_display_image_url }}" alt="{{ rel.name }}{% if rel.form %} ({{ rel.form }}){% endif %}" class="w-full h-full object-contain transition-transform group-hover:scale-105" loading="lazy" width="300" height="300">
             </div>
             <h3 class="font-bold text-[#14233B] text-xs sm:text-sm md:text-base mb-1.5 text-truncate-2 min-h-[2.25rem] sm:min-h-[2.65rem] md:min-h-[2.85rem] leading-snug group-hover:text-primary transition-colors" title="{{ rel.name }}">{{ rel.name }}</h3>
             <div class="text-[11px] sm:text-xs font-bold text-primary mb-2 bg-[#E7F1FC] border border-[#D9E7F5] px-2 sm:px-2.5 py-0.5 rounded-full inline-block max-w-full w-max truncate self-start">{{ rel.form|default:"Medicine" }}</div>
