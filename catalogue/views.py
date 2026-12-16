@@ -119,92 +119,74 @@ def get_all_gallery_medicines():
     cache.set('all_gallery_medicines', images, 600)
     return images
 
+def _resolve_hero_cta(slug, fallback='/medicines/'):
+    """Return live category URL when present in DB, otherwise a guaranteed 200 OK fallback."""
+    try:
+        if HealthCategory.objects.filter(slug=slug).exists():
+            return f'/health-categories/{slug}/'
+    except Exception:
+        pass
+    return fallback
+
+
 def get_hero_slides():
-    """Returns premium 3D healthcare hero slides in user-specified sequence."""
+    """Returns 4 cohesive deep royal-blue healthcare & surgical hero slides."""
     return [
         {
-            'id': 'vitamins-supplements-a',
-            'name': 'Vitamins & Dietary Supplements (Option A)',
-            'slug': 'vitamins-supplements',
-            'generic_name': 'Daily Multivitamins, Minerals & Antioxidants',
-            'category_badge': 'Daily Wellness & Active Immunity',
-            'tagline': 'Boost Your Vitality, Nourish Your Life',
-            'description': 'Formulated with pure bio-available nutrients, essential minerals, and antioxidants for daily wellness.',
-            'accent_color': '#D97706',
-            'bg_color': '#FFFBEB',
-            'image_webp': static('branding/hero/vitamins_supplements_a.webp'),
-            'image_jpg': static('branding/hero/vitamins_supplements_a.jpg'),
-            'cta_url': '/health-categories/vitamins-supplements/',
+            'id': 'surgical-instruments',
+            'name': 'Surgical Instruments and Disposables',
+            'slug': 'surgical-products',
+            'generic_name': 'Precision Instruments, Sutures & Sterile Disposables',
+            'category_badge': 'Surgical Care Solutions',
+            'tagline': 'Surgical Instruments and Disposables',
+            'description': 'Precision-made instruments, sutures and disposables for hospitals, distributors and importers worldwide.',
+            'accent_color': '#094596',
+            'bg_color': '#062D73',
+            'image_webp': static('branding/hero/surgical_instruments.webp'),
+            'image_jpg': static('branding/hero/surgical_instruments.jpg'),
+            'cta_url': _resolve_hero_cta('surgical-products', '/health-categories/'),
         },
         {
             'id': 'orthopedic-supports',
-            'name': 'Orthopedic Supports & Mobility Braces',
+            'name': 'Orthopedic Braces and Supports',
             'slug': 'orthopedic-products',
             'generic_name': 'Hinged Knee Braces, Lumbar Belts & Splints',
-            'category_badge': 'Joint Stability & Pain Relief',
-            'tagline': 'Regain Your Mobility, Live Pain-Free',
-            'description': 'Designed for everyday comfort, joint stability, athletic recovery, and rehabilitation support.',
-            'accent_color': '#0284C7',
-            'bg_color': '#F0F9FF',
+            'category_badge': 'Orthopedic Care Solutions',
+            'tagline': 'Orthopedic Braces and Supports',
+            'description': 'Engineered orthopedic supports, hinged knee braces, lumbar belts and splints for clinical recovery.',
+            'accent_color': '#094596',
+            'bg_color': '#062D73',
             'image_webp': static('branding/hero/orthopedic_supports.webp'),
             'image_jpg': static('branding/hero/orthopedic_supports.jpg'),
-            'cta_url': '/health-categories/orthopedic-products/',
+            'cta_url': _resolve_hero_cta('orthopedic-products', '/health-categories/'),
         },
         {
-            'id': 'surgical-instruments',
-            'name': 'Surgical Instruments & OR Equipment',
-            'slug': 'surgical-products',
-            'generic_name': 'Precision Scissors, Forceps & Operating Room Gear',
-            'category_badge': 'Surgical Precision & Clinical Trust',
-            'tagline': 'Advancing Surgical Excellence, Precision & Trust',
-            'description': 'Engineered for ultimate accuracy, sterile reliability, and enhanced clinical patient outcomes.',
-            'accent_color': '#0F766E',
-            'bg_color': '#F0FDFA',
-            'image_webp': static('branding/hero/surgical_instruments.webp'),
-            'image_jpg': static('branding/hero/surgical_instruments.jpg'),
-            'cta_url': '/health-categories/surgical-products/',
-        },
-        {
-            'id': 'vitamins-supplements-b',
-            'name': 'Vitamins & Dietary Supplements (Option B — Alternate)',
+            'id': 'vitamins-supplements',
+            'name': 'Premium Vitamins and Dietary Supplements',
             'slug': 'vitamins-supplements',
-            'generic_name': 'Bioactive Multivitamins, Omega-3 & Cellular Energy',
-            'category_badge': 'Immunity Defense & Cellular Vitality',
-            'tagline': 'Fuel Your Body, Elevate Your Wellness',
-            'description': 'Scientifically calibrated daily essentials to strengthen immune defenses and sustain optimal wellness.',
-            'accent_color': '#EA580C',
-            'bg_color': '#FFF7ED',
-            'image_webp': static('branding/hero/vitamins_supplements_b.webp'),
-            'image_jpg': static('branding/hero/vitamins_supplements_b.jpg'),
-            'cta_url': '/health-categories/vitamins-supplements/',
+            'generic_name': 'Multivitamins, Omega-3 & Immune Formulations',
+            'category_badge': 'Vitamins & Supplements',
+            'tagline': 'Premium Vitamins and Dietary Supplements',
+            'description': 'Quality-assured vitamins and supplements for pharmacies, distributors and importers worldwide.',
+            'accent_color': '#094596',
+            'bg_color': '#062D73',
+            'image_webp': static('branding/hero/vitamins_supplements.webp'),
+            'image_jpg': static('branding/hero/vitamins_supplements.jpg'),
+            'cta_url': _resolve_hero_cta('vitamins-supplements', '/health-categories/'),
         },
         {
-            'id': 'pharmaceutical-injectables',
-            'name': 'Pharmaceutical Injectables & IV Solutions',
+            'id': 'tablets-injectables',
+            'name': 'Quality Tablets and Sterile Injectables',
             'slug': 'injectables',
-            'generic_name': 'Sterile Vials, Ampoules & Hospital Infusions',
-            'category_badge': 'Clinical Precision & Sterile Dosing',
-            'tagline': 'Protect Your Health, Live Better',
-            'description': 'Engineered for precise dosing, maximum patient safety, and optimal clinical therapeutic results.',
-            'accent_color': '#0878D1',
-            'bg_color': '#EAF5FF',
-            'image_webp': static('branding/hero/injectables_solutions.webp'),
-            'image_jpg': static('branding/hero/injectables_solutions.jpg'),
-            'cta_url': '/health-categories/',
-        },
-        {
-            'id': 'oral-tablets-formulations',
-            'name': 'Oral Tablets & Pharmaceutical Formulations',
-            'slug': 'oral-tablets',
-            'generic_name': 'Tablets, Capsules & Essential Therapeutics',
-            'category_badge': 'Therapeutic Care & Precise Dosage',
-            'tagline': 'Protect Your Health, Live Better',
-            'description': 'Premium oral tablets and pharmaceutical solutions engineered for rapid absorption and optimal clinical care.',
-            'accent_color': '#2563EB',
-            'bg_color': '#EFF6FF',
-            'image_webp': static('branding/hero/oral_tablets_formulations.webp'),
-            'image_jpg': static('branding/hero/oral_tablets_formulations.jpg'),
-            'cta_url': '/health-categories/',
+            'generic_name': 'WHO-GMP Certified Tablets, Vials & Infusions',
+            'category_badge': 'Pharmaceutical Manufacturing',
+            'tagline': 'Quality Tablets and Sterile Injectables',
+            'description': 'Made at WHO-GMP certified facilities for pharmacies, hospitals, distributors and importers worldwide.',
+            'accent_color': '#094596',
+            'bg_color': '#062D73',
+            'image_webp': static('branding/hero/tablets_injectables.webp'),
+            'image_jpg': static('branding/hero/tablets_injectables.jpg'),
+            'cta_url': '/medicines/',
         },
     ]
 
@@ -649,7 +631,7 @@ def contact(request):
 
         messages.error(
             request,
-            'We are temporarily unable to dispatch automated inquiry alerts. Please contact our export desk directly at info@prcsurgical.com or +91 97303 18707.'
+            'We are temporarily unable to dispatch automated inquiry alerts. Please contact our export desk directly at info@prcsurgical.com or +91 95293 97379.'
         )
         return render(request, 'contact.html', {'form_data': cleaned, 'contact_ts': generate_contact_form_token(), **static_seo}, status=503)
     return render(request, 'contact.html', {'contact_ts': generate_contact_form_token(), **static_seo})

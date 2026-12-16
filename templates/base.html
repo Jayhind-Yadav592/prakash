@@ -221,19 +221,19 @@
         .hover-arrow:hover .fa-arrow-right { transform: translateX(5px); }
         
         #mainHeader {
-            background-color: #FFFFFF;
+            background: linear-gradient(90deg, #062A6A 0%, #094596 55%, #073884 100%);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            border-bottom: 1px solid #D9E7F5;
-            box-shadow: 0 4px 20px -4px rgba(20, 35, 59, 0.04);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 4px 20px -4px rgba(4, 24, 64, 0.25);
         }
         #mainHeader .nav-link {
-            color: #14233B;
-            font-weight: 700;
-            transition: color 0.2s ease, border-color 0.2s ease;
+            color: rgba(255, 255, 255, 0.88);
+            font-weight: 600;
+            transition: color 0.2s ease, opacity 0.2s ease;
         }
         #mainHeader .nav-link:hover, #mainHeader .nav-link.active {
-            color: #0878D1 !important;
+            color: #FFFFFF !important;
         }
 
         /* Clean Multi-Language Translation Styles (Hide default Google banners, keep custom UI sleek) */
@@ -280,7 +280,7 @@
     <!-- Top Bar -->
     <div class="bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#0B2545] text-slate-100 border-b border-white/10 py-2.5 px-4 lg:px-8 text-sm hidden lg:flex justify-between items-center relative z-40 shadow-xs">
         <div class="flex space-x-6 font-medium text-xs sm:text-sm whitespace-nowrap">
-            <a href="tel:+919730318707" class="hover:text-cyan-300 transition flex items-center"><i class="fas fa-phone-alt mr-2 text-cyan-400"></i> +91 97303 18707</a>
+            <a href="tel:+919529397379" class="hover:text-cyan-300 transition flex items-center"><i class="fas fa-phone-alt mr-2 text-cyan-400"></i> +91 95293 97379</a>
             <a href="mailto:info@prcsurgical.com" class="hover:text-cyan-300 transition flex items-center"><i class="fas fa-envelope mr-2 text-cyan-400"></i> info@prcsurgical.com</a>
         </div>
         <div>
@@ -294,82 +294,64 @@
     </div>
 
     <!-- Main Header -->
-    <header id="mainHeader" class="bg-white/98 backdrop-blur-md text-slate-800 shadow-[0_4px_25px_rgba(0,0,0,0.06)] border-b border-[#D9E7F5] sticky top-0 z-40 py-2 sm:py-2.5 lg:py-3.5 px-3 sm:px-4 lg:px-6 xl:px-8 transition-all duration-300">
+    <header id="mainHeader" class="text-white sticky top-0 z-40 py-2.5 sm:py-3 lg:py-3.5 px-3 sm:px-4 lg:px-6 xl:px-8 transition-all duration-300">
         <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3 lg:gap-4">
             <!-- Logo -->
             <a href="{% url 'catalogue:home' %}" class="flex items-center group flex-shrink-0 notranslate min-w-0" translate="no">
-                <div class="w-10 h-10 sm:w-11 sm:h-11 xl:w-12 xl:h-12 rounded-xl bg-white border border-[#D9E7F5] p-0.5 flex items-center justify-center mr-2 sm:mr-2.5 shadow-sm group-hover:scale-105 group-hover:border-[#0878D1]/50 transition-all flex-shrink-0 overflow-hidden">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 xl:w-11 xl:h-11 rounded-xl bg-white/95 border border-white/25 p-0.5 flex items-center justify-center mr-2 sm:mr-2.5 shadow-sm group-hover:scale-105 transition-all flex-shrink-0 overflow-hidden">
                     <picture class="w-full h-full flex items-center justify-center">
                         <source srcset="{% static 'branding/prc_logo.webp' %}" type="image/webp">
-                        <img src="{% static 'branding/prc_logo.png' %}" alt="PRC Surgical Logo" class="w-full h-full object-contain select-none" width="48" height="48">
+                        <img src="{% static 'branding/prc_logo.png' %}" alt="PRC Surgical Logo" class="w-full h-full object-contain select-none" width="44" height="44">
                     </picture>
                 </div>
                 <div class="min-w-0">
-                    <div class="text-base sm:text-xl xl:text-2xl font-black leading-tight tracking-tight text-[#14233B] group-hover:text-[#0878D1] transition-colors truncate whitespace-nowrap">PRC SURGICAL</div>
-                    <div class="text-[9px] sm:text-[10px] xl:text-[11px] font-bold text-[#71839B] uppercase tracking-wider truncate whitespace-nowrap">Wholesale Distribution</div>
+                    <div class="text-base sm:text-lg xl:text-xl font-black leading-tight tracking-tight text-white group-hover:text-cyan-200 transition-colors truncate whitespace-nowrap">PRC SURGICAL</div>
+                    <div class="text-[9px] sm:text-[10px] font-semibold text-blue-100/80 uppercase tracking-[0.14em] truncate whitespace-nowrap">Wholesale Distribution</div>
                 </div>
             </a>
 
-            <!-- Desktop Search Bar with Live Predictive Autocomplete -->
-            <div class="hidden lg:block flex-1 max-w-[230px] xl:max-w-sm min-w-0 relative" id="desktopSearchWrapper">
-                <form action="{% url 'catalogue:search' %}" method="GET" class="relative">
-                    <input type="text" name="q" id="desktopSearchInput" placeholder="Search medicines, symptoms..." 
-                           class="w-full bg-[#F8FBFF] hover:bg-[#F0F7FF] focus:bg-white border border-[#D9E7F5] focus:border-[#0878D1] focus:ring-2 focus:ring-[#0878D1]/20 text-[#14233B] placeholder-[#71839B] font-medium rounded-xl py-2 pl-3.5 pr-9 focus:outline-none transition-all text-xs xl:text-sm shadow-2xs"
-                           value="{{ request.GET.q }}" autocomplete="off">
-                    <button type="submit" class="absolute right-3 top-2.5 text-slate-400 hover:text-[#0878D1] transition-colors" title="Search" aria-label="Search medicines">
-                        <i class="fas fa-search text-sm xl:text-base"></i>
-                    </button>
-                </form>
-                <!-- Desktop Live Autocomplete Dropdown -->
-                <div id="desktopSearchSuggestions" class="hidden absolute left-0 right-0 top-full mt-2 bg-white text-[#14233B] border border-[#D9E7F5] rounded-2xl shadow-xl z-50 overflow-hidden max-h-96 overflow-y-auto"></div>
-            </div>
+            <!-- Desktop Navigation Links -->
+            <nav class="hidden lg:flex items-center space-x-5 xl:space-x-7">
+                <a href="{% url 'catalogue:home' %}" class="nav-link relative py-1 text-xs xl:text-sm tracking-wide whitespace-nowrap {% if request.path == '/' %}font-bold active{% endif %}">
+                    <span>Home</span>
+                    {% if request.path == '/' %}
+                    <span class="absolute left-0 right-0 -bottom-0.5 h-0.5 bg-white rounded-full"></span>
+                    {% endif %}
+                </a>
+                <a href="{% url 'catalogue:medicine_list' %}" class="nav-link relative py-1 text-xs xl:text-sm tracking-wide whitespace-nowrap {% if 'medicines' in request.path %}font-bold active{% endif %}">
+                    <span>Medicines</span>
+                    {% if 'medicines' in request.path %}
+                    <span class="absolute left-0 right-0 -bottom-0.5 h-0.5 bg-white rounded-full"></span>
+                    {% endif %}
+                </a>
+                <a href="{% url 'catalogue:category_list' %}" class="nav-link relative py-1 text-xs xl:text-sm tracking-wide whitespace-nowrap {% if 'categories' in request.path %}font-bold active{% endif %}">
+                    <span>Health Categories</span>
+                    {% if 'categories' in request.path %}
+                    <span class="absolute left-0 right-0 -bottom-0.5 h-0.5 bg-white rounded-full"></span>
+                    {% endif %}
+                </a>
+                <a href="{% url 'catalogue:about' %}" class="nav-link relative py-1 text-xs xl:text-sm tracking-wide whitespace-nowrap {% if 'about' in request.path %}font-bold active{% endif %}">
+                    <span>About Us</span>
+                    {% if 'about' in request.path %}
+                    <span class="absolute left-0 right-0 -bottom-0.5 h-0.5 bg-white rounded-full"></span>
+                    {% endif %}
+                </a>
+                <a href="{% url 'catalogue:contact' %}" class="nav-link relative py-1 text-xs xl:text-sm tracking-wide whitespace-nowrap {% if 'contact' in request.path %}font-bold active{% endif %}">
+                    <span>Contact Us</span>
+                    {% if 'contact' in request.path %}
+                    <span class="absolute left-0 right-0 -bottom-0.5 h-0.5 bg-white rounded-full"></span>
+                    {% endif %}
+                </a>
+            </nav>
 
-            <!-- Desktop Navigation Links & Language Switcher -->
-            <div class="hidden lg:flex items-center space-x-3 xl:space-x-6 flex-shrink-0">
-                <nav class="flex items-center space-x-3 xl:space-x-5">
-                    <a href="{% url 'catalogue:home' %}" class="nav-link flex flex-col items-center text-xs xl:text-sm font-bold tracking-wide transition-colors group whitespace-nowrap {% if request.path == '/' %}!text-[#0878D1] active{% else %}text-[#52627A] hover:!text-[#0878D1]{% endif %}">
-                        <i class="fas fa-home mb-1 text-sm {% if request.path == '/' %}text-[#0878D1]{% else %}text-[#71839B] group-hover:text-[#0878D1]{% endif %} transition-colors"></i>
-                        <span>Home</span>
-                        {% if request.path == '/' %}
-                        <span class="w-5 h-0.5 bg-[#0878D1] rounded-full mt-1"></span>
-                        {% endif %}
-                    </a>
-                    <a href="{% url 'catalogue:medicine_list' %}" class="nav-link flex flex-col items-center text-xs xl:text-sm font-bold tracking-wide transition-colors group whitespace-nowrap {% if 'medicines' in request.path %}!text-[#0878D1] active{% else %}text-[#52627A] hover:!text-[#0878D1]{% endif %}">
-                        <i class="fas fa-pills mb-1 text-sm {% if 'medicines' in request.path %}text-[#0878D1]{% else %}text-[#71839B] group-hover:text-[#0878D1]{% endif %} transition-colors"></i>
-                        <span>Medicines</span>
-                        {% if 'medicines' in request.path %}
-                        <span class="w-5 h-0.5 bg-[#0878D1] rounded-full mt-1"></span>
-                        {% endif %}
-                    </a>
-                    <a href="{% url 'catalogue:category_list' %}" class="nav-link flex flex-col items-center text-xs xl:text-sm font-bold tracking-wide transition-colors group whitespace-nowrap {% if 'categories' in request.path %}!text-[#0878D1] active{% else %}text-[#52627A] hover:!text-[#0878D1]{% endif %}">
-                        <i class="fas fa-heartbeat mb-1 text-sm {% if 'categories' in request.path %}text-[#0878D1]{% else %}text-[#71839B] group-hover:text-[#0878D1]{% endif %} transition-colors"></i>
-                        <span>Health Categories</span>
-                        {% if 'categories' in request.path %}
-                        <span class="w-5 h-0.5 bg-[#0878D1] rounded-full mt-1"></span>
-                        {% endif %}
-                    </a>
-                    <a href="{% url 'catalogue:about' %}" class="nav-link flex flex-col items-center text-xs xl:text-sm font-bold tracking-wide transition-colors group whitespace-nowrap {% if 'about' in request.path %}!text-[#0878D1] active{% else %}text-[#52627A] hover:!text-[#0878D1]{% endif %}">
-                        <i class="fas fa-info-circle mb-1 text-sm {% if 'about' in request.path %}text-[#0878D1]{% else %}text-[#71839B] group-hover:text-[#0878D1]{% endif %} transition-colors"></i>
-                        <span>About Us</span>
-                        {% if 'about' in request.path %}
-                        <span class="w-5 h-0.5 bg-[#0878D1] rounded-full mt-1"></span>
-                        {% endif %}
-                    </a>
-                    <a href="{% url 'catalogue:contact' %}" class="nav-link flex flex-col items-center text-xs xl:text-sm font-bold tracking-wide transition-colors group whitespace-nowrap {% if 'contact' in request.path %}!text-[#0878D1] active{% else %}text-[#52627A] hover:!text-[#0878D1]{% endif %}">
-                        <i class="fas fa-envelope mb-1 text-sm {% if 'contact' in request.path %}text-[#0878D1]{% else %}text-[#71839B] group-hover:text-[#0878D1]{% endif %} transition-colors"></i>
-                        <span>Contact Us</span>
-                        {% if 'contact' in request.path %}
-                        <span class="w-5 h-0.5 bg-[#0878D1] rounded-full mt-1"></span>
-                        {% endif %}
-                    </a>
-                </nav>
-
+            <!-- Desktop Right Actions: Language Pill & Search Toggle -->
+            <div class="hidden lg:flex items-center gap-2.5 flex-shrink-0">
                 <!-- Desktop Header Language Dropdown -->
                 <div class="relative inline-block text-left notranslate" translate="no" id="navLangDropdownContainer">
-                    <button type="button" id="navLangBtn" onclick="toggleLangMenu('nav')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-[#F8FBFF] hover:bg-[#E7F1FC] text-[#14233B] border border-[#D9E7F5] shadow-2xs transition-all cursor-pointer select-none" title="Change Language">
-                        <i class="fas fa-globe text-[#0878D1] text-sm"></i>
+                    <button type="button" id="navLangBtn" onclick="toggleLangMenu('nav')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs xl:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/25 transition-all cursor-pointer select-none" title="Change Language">
+                        <i class="fas fa-globe text-blue-100 text-xs xl:text-sm"></i>
                         <span id="currentLangLabelNav">English</span>
-                        <i class="fas fa-chevron-down text-[10px] text-[#71839B]"></i>
+                        <i class="fas fa-chevron-down text-[10px] text-blue-100/80"></i>
                     </button>
                     <div id="navLangMenu" class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-white text-[#14233B] border border-[#D9E7F5] shadow-xl z-50 py-2 text-xs sm:text-sm font-medium notranslate" translate="no">
                         <button type="button" onclick="selectLanguage('en')" class="w-full text-left px-4 py-2 hover:bg-[#E7F1FC] hover:text-[#0878D1] flex items-center justify-between transition cursor-pointer">
@@ -410,13 +392,32 @@
                         </button>
                     </div>
                 </div>
+
+                <!-- Desktop Search Icon Toggle + Expandable Predictive Search Dropdown -->
+                <div class="relative" id="desktopSearchWrapper">
+                    <button type="button" id="desktopSearchToggle" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/25 flex items-center justify-center transition-all cursor-pointer" title="Search medicines &amp; surgical supplies" aria-label="Open search" aria-expanded="false" aria-controls="desktopSearchPopover">
+                        <i class="fas fa-search text-sm"></i>
+                    </button>
+                    <div id="desktopSearchPopover" class="hidden absolute right-0 top-full mt-3 w-80 xl:w-96 bg-white rounded-2xl shadow-2xl border border-[#D9E7F5] p-3 z-50">
+                        <form action="{% url 'catalogue:search' %}" method="GET" class="relative">
+                            <input type="text" name="q" id="desktopSearchInput" placeholder="Search medicines, surgical items..." 
+                                   class="w-full bg-[#F8FBFF] focus:bg-white border border-[#D9E7F5] focus:border-[#0878D1] focus:ring-2 focus:ring-[#0878D1]/20 text-[#14233B] placeholder-[#71839B] font-medium rounded-xl py-2.5 pl-3.5 pr-10 focus:outline-none text-sm"
+                                   value="{{ request.GET.q }}" autocomplete="off">
+                            <button type="submit" class="absolute right-3 top-2.5 text-[#0878D1] hover:text-[#062A6A] transition-colors" title="Search" aria-label="Submit search">
+                                <i class="fas fa-search text-sm"></i>
+                            </button>
+                        </form>
+                        <!-- Desktop Live Autocomplete Dropdown -->
+                        <div id="desktopSearchSuggestions" class="hidden mt-2 bg-white text-[#14233B] border border-[#D9E7F5] rounded-xl shadow-lg overflow-hidden max-h-80 overflow-y-auto"></div>
+                    </div>
+                </div>
             </div>
 
             <!-- Mobile / Tablet Action Buttons (Language, Search Toggle & Hamburger Menu) -->
             <div class="flex items-center gap-1.5 sm:gap-2 lg:hidden flex-shrink-0">
                 <div class="relative inline-block text-left notranslate" translate="no" id="mobileHeaderLangDropdownContainer">
-                    <button type="button" onclick="toggleLangMenu('mobileHeader')" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center bg-[#F8FBFF] hover:bg-[#E7F1FC] text-[#14233B] border border-[#D9E7F5] transition-colors" aria-label="Change Language" title="Change Language">
-                        <i class="fas fa-globe text-[#0878D1] text-xs sm:text-sm"></i>
+                    <button type="button" onclick="toggleLangMenu('mobileHeader')" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white border border-white/25 transition-colors" aria-label="Change Language" title="Change Language">
+                        <i class="fas fa-globe text-white text-xs sm:text-sm"></i>
                     </button>
                     <div id="mobileHeaderLangMenu" class="hidden fixed right-3 sm:right-4 top-13 sm:top-14 w-52 sm:w-56 rounded-xl bg-white text-[#14233B] border border-[#D9E7F5] shadow-xl z-50 py-2.5 text-xs font-medium max-h-[80vh] overflow-y-auto notranslate" translate="no">
                         <div class="px-4 pb-2 mb-1.5 border-b border-[#D9E7F5] text-xs font-bold text-[#0878D1] uppercase tracking-wider">
@@ -461,10 +462,10 @@
                     </div>
                 </div>
 
-                <button id="mobileSearchToggle" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center bg-[#F8FBFF] hover:bg-[#E7F1FC] text-[#14233B] border border-[#D9E7F5] transition-colors" aria-label="Toggle Search">
+                <button id="mobileSearchToggle" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white border border-white/25 transition-colors" aria-label="Toggle Search">
                     <i class="fas fa-search text-xs sm:text-sm"></i>
                 </button>
-                <button id="mobileMenuOpenBtn" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center bg-[#F8FBFF] hover:bg-[#E7F1FC] text-[#14233B] border border-[#D9E7F5] transition-colors" aria-label="Open Mobile Menu">
+                <button id="mobileMenuOpenBtn" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white border border-white/25 transition-colors" aria-label="Open Mobile Menu">
                     <i class="fas fa-bars text-sm sm:text-base"></i>
                 </button>
             </div>
@@ -578,8 +579,8 @@
 
         <!-- Drawer Footer Contacts -->
         <div class="p-5 border-t border-[#D9E7F5]/15 bg-[#0D1F33] space-y-3">
-            <a href="tel:+919730318707" class="flex items-center gap-3 text-xs sm:text-sm text-[#EAF3FF] hover:text-cyan-300 font-medium">
-                <i class="fas fa-phone-alt text-cyan-400 w-4"></i> +91 97303 18707
+            <a href="tel:+919529397379" class="flex items-center gap-3 text-xs sm:text-sm text-[#EAF3FF] hover:text-cyan-300 font-medium">
+                <i class="fas fa-phone-alt text-cyan-400 w-4"></i> +91 95293 97379
             </a>
             <a href="mailto:info@prcsurgical.com" class="flex items-center gap-3 text-xs sm:text-sm text-[#EAF3FF] hover:text-cyan-300 font-medium">
                 <i class="fas fa-envelope text-cyan-400 w-4"></i> info@prcsurgical.com
@@ -631,7 +632,7 @@
                     <a href="https://www.linkedin.com/in/prakash-r-choudhary-b3809527b?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer" title="LinkedIn Profile" aria-label="LinkedIn Profile" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fab fa-linkedin-in text-sm"></i></a>
                     <a href="https://x.com/PRCSURGICAL" target="_blank" rel="noopener noreferrer" title="X (Twitter) Profile" aria-label="X (Twitter) Profile" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fa-brands fa-x-twitter text-sm"></i></a>
                     <a href="https://www.instagram.com/prc__surgical/" target="_blank" rel="noopener noreferrer" title="Instagram Profile" aria-label="Instagram Profile" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fab fa-instagram text-sm"></i></a>
-                    <a href="https://wa.me/919730318707?text=Hello%20PRC%20Surgical,%20I%20have%20an%20export%20inquiry." target="_blank" rel="noopener noreferrer" title="WhatsApp Chat" aria-label="WhatsApp Chat" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fab fa-whatsapp text-sm"></i></a>
+                    <a href="https://wa.me/919529397379?text=Hello%20PRC%20Surgical,%20I%20have%20an%20export%20inquiry." target="_blank" rel="noopener noreferrer" title="WhatsApp Chat" aria-label="WhatsApp Chat" class="w-9 h-9 rounded-full bg-[#1B3654] border border-[#D9E7F5]/20 flex items-center justify-center hover:bg-cyan-500 hover:text-slate-950 transition"><i class="fab fa-whatsapp text-sm"></i></a>
                 </div>
             </div>
 
@@ -675,11 +676,10 @@
                 </ul>
                 <h2 class="font-bold mb-4 text-base sm:text-lg text-white tracking-wide">Contact Us</h2>
                 <ul class="space-y-2.5 text-sm text-[#EAF3FF]/90 font-medium">
-                    <li><a href="tel:+919730318707" class="hover:text-cyan-300 transition flex items-center"><i class="fas fa-phone-alt mr-2 text-cyan-400"></i> +91 97303 18707</a></li>
-                    {% comment %} <li><a href="https://wa.me/918956669024?text=Hello%20PRC%20Surgical,%20I%20have%20an%20inquiry." target="_blank" rel="noopener noreferrer" class="hover:text-cyan-300 transition flex items-center"><i class="fab fa-whatsapp mr-2 text-cyan-400"></i> +91 8956669024 (24/7)</a></li> {% endcomment %}
+                    <li><a href="tel:+919529397379" class="hover:text-cyan-300 transition flex items-center"><i class="fas fa-phone-alt mr-2 text-cyan-400"></i> +91 95293 97379</a></li>
                     <li><a href="mailto:info@prcsurgical.com" class="hover:text-cyan-300 transition flex items-start"><i class="fas fa-envelope mr-2 mt-1 flex-shrink-0 text-cyan-400"></i> <span>Help | 24×7 Helpdesk - info@prcsurgical.com</span></a></li>
                     <li><span class="flex items-start text-slate-200"><i class="fas fa-industry mr-2 mt-1 flex-shrink-0 text-cyan-400"></i> <span>Wholesale pharmaceuticals &amp; manufacturing</span></span></li>
-                    <li><a href="https://maps.google.com/?q=Ambika+Nagar,+Wani+Ali,+Bhiwandi,+Maharashtra+421308,+India" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-300 transition flex items-start"><i class="fas fa-map-marker-alt mr-2 mt-1 flex-shrink-0 text-cyan-400"></i> <span>Ambika Nagar, Wani Ali, Bhiwandi, Maharashtra 421308, India</span></a></li>
+                    <li><span class="flex items-start text-[#EAF3FF]/90"><i class="fas fa-map-marker-alt mr-2 mt-1 flex-shrink-0 text-cyan-400"></i> <span>India</span></span></li>
                 </ul>
             </div>
         </div>
@@ -764,7 +764,7 @@
 Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplies and wholesale distribution. Please connect me with your export desk.`;
 
         const text = encodeURIComponent(message);
-        window.open(`https://wa.me/919730318707?text=${text}`, '_blank');
+        window.open(`https://wa.me/919529397379?text=${text}`, '_blank');
     }
 
     // Mobile Drawer & Search Bar Controllers
@@ -776,6 +776,34 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
         const closeBtn = document.getElementById('mobileMenuCloseBtn');
         const searchToggle = document.getElementById('mobileSearchToggle');
         const searchContainer = document.getElementById('mobileSearchContainer');
+        const desktopSearchToggle = document.getElementById('desktopSearchToggle');
+        const desktopSearchPopover = document.getElementById('desktopSearchPopover');
+        const desktopSearchWrapper = document.getElementById('desktopSearchWrapper');
+
+        if (desktopSearchToggle && desktopSearchPopover) {
+            desktopSearchToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = desktopSearchPopover.classList.contains('hidden');
+                desktopSearchPopover.classList.toggle('hidden');
+                desktopSearchToggle.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+                if (isHidden) {
+                    const input = document.getElementById('desktopSearchInput');
+                    if (input) input.focus();
+                }
+            });
+            document.addEventListener('click', (e) => {
+                if (desktopSearchWrapper && !desktopSearchWrapper.contains(e.target)) {
+                    desktopSearchPopover.classList.add('hidden');
+                    desktopSearchToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !desktopSearchPopover.classList.contains('hidden')) {
+                    desktopSearchPopover.classList.add('hidden');
+                    desktopSearchToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
 
         function openDrawer() {
             if (drawer && backdrop) {

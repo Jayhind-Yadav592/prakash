@@ -256,10 +256,11 @@ class ComprehensiveSEOTestSuite(TestCase):
         local_schema = [b for b in home_blocks if b['@type'] == 'WholesaleStore'][0]
         self.assertEqual(local_schema['address']['postalCode'], '421308')
         self.assertEqual(local_schema['address']['streetAddress'], 'Ambika Nagar, Wani Ali')
-        self.assertEqual(local_schema['telephone'], '+91-97303-18707')
+        self.assertEqual(local_schema['telephone'], '+91-95293-97379')
         self.assertEqual(local_schema['email'], 'info@prcsurgical.com')
         self.assertIn('<title>PRC SURGICAL | Medical &amp; Surgical Supplies Wholesaler India</title>', home_html)
-        self.assertIn('Ambika Nagar, Wani Ali, Bhiwandi, Maharashtra 421308, India', home_html)
+        self.assertIn('+91 95293 97379', home_html)
+        self.assertIn('<span>India</span>', home_html)
         self.assertLessEqual(len(re.findall(r'<link[^>]+rel="preconnect"', home_html)), 4)
         self.assertIn('prc_logo', home_html)
         self.assertIn('wide_product_range', home_html)

@@ -569,7 +569,7 @@ SITE_EXPORT_FAQS = [
     ),
     (
         'How can I contact PRC Surgical?',
-        f'You can reach us directly via email at info@prcsurgical.com or via phone/WhatsApp at +91 97303 18707. Our registered business address is {BUSINESS_ADDRESS_DISPLAY}.',
+        f'You can reach us directly via email at info@prcsurgical.com or via phone/WhatsApp at +91 95293 97379. Our registered business address is {BUSINESS_ADDRESS_DISPLAY}.',
     ),
 ]
 
@@ -610,7 +610,7 @@ def build_local_business_json_ld() -> str:
         'url': base_url + '/',
         'logo': logo_url,
         'image': og_image,
-        'telephone': '+91-97303-18707',
+        'telephone': '+91-95293-97379',
         'email': 'info@prcsurgical.com',
         'address': _build_postal_address(),
         'sameAs': BUSINESS_SAME_AS,
@@ -641,7 +641,7 @@ def seo_context(request):
         'address': _build_postal_address(),
         'contactPoint': {
             '@type': 'ContactPoint',
-            'telephone': '+91-97303-18707',
+            'telephone': '+91-95293-97379',
             'email': 'info@prcsurgical.com',
             'contactType': 'sales',
             'availableLanguage': ['English'],
