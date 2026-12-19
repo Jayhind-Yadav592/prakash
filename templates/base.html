@@ -220,6 +220,9 @@
         .hover-arrow .fa-arrow-right { transition: transform 0.2s ease; }
         .hover-arrow:hover .fa-arrow-right { transform: translateX(5px); }
         
+        .font-hero-condensed {
+            font-family: 'Oswald', 'Inter', system-ui, sans-serif;
+        }
         #mainHeader {
             background: linear-gradient(90deg, #062A6A 0%, #094596 55%, #073884 100%);
             backdrop-filter: blur(16px);
@@ -265,6 +268,7 @@
             display: none !important;
         }
     </style>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
     {% if ga4_measurement_id %}
     <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga4_measurement_id }}"></script>
