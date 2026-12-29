@@ -460,3 +460,98 @@ class ContactNotificationsTestSuite(TestCase):
         self.assertEqual(bad_resp.status_code, 400)
         self.assertIn('Adjustable Orthopedic Cervical Collar', bad_resp.content.decode('utf-8'))
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_csrf_pages_never_publicly_cached_and_full_csrf_submit_succeeds(self):
+        mfg = Manufacturer.objects.create(name='PRC Surgical Devices', slug='prc-surgical-devices-csrf')
+        cat = HealthCategory.objects.create(name='Orthopedic Products', slug='orthopedic-products-csrf')
+        med = Medicine.objects.create(
+            name='Adjustable Orthopedic Cervical Collar',
+            slug='adjustable-cervical-collar-csrf',
+            manufacturer=mfg,
+            category=cat,
+            is_active=True,
+        )
+
+        # Every page containing a CSRF token MUST enforce private + no-store (never public)
+        for csrf_route in ('/contact/', f'/medicines/{med.slug}/', '/dashboard/login/'):
+            res = self.csrf_client.get(csrf_route)
+            self.assertEqual(res.status_code, 200)
+            html = res.content.decode('utf-8')
+            self.assertIn('csrfmiddlewaretoken', html)
+            cc = res.get('Cache-Control', '')
+            self.assertIn('no-store', cc, f'Expected no-store on {csrf_route}, got {cc!r}')
+            self.assertIn('private', cc, f'Expected private on {csrf_route}, got {cc!r}')
+            self.assertNotIn('public', cc, f'CSRF route {csrf_route} must never be public: {cc!r}')
+
+        # Read-only public pages & API endpoints MUST NOT contain csrfmiddlewaretoken when publicly cached
+        for pub_route in ('/', '/medicines/', '/medicines/?q=collar', '/about/', '/faq/'):
+            pub_res = self.client.get(pub_route)
+            self.assertEqual(pub_res.status_code, 200)
+            self.assertNotIn('csrfmiddlewaretoken', pub_res.content.decode('utf-8'))
+            self.assertIn('public', pub_res.get('Cache-Control', ''))
+
+        # Valid full-CSRF GET -> POST inquiry submit succeeds (no CSRF 403)
+        get_res = self.csrf_client.get('/contact/')
+        import re as _re
+        m = _re.search(r'name="csrfmiddlewaretoken"\s+value="([^"]+)"', get_res.content.decode('utf-8'))
+        ts_m = _re.search(r'name="contact_ts"\s+value="([^"]+)"', get_res.content.decode('utf-8'))
+        self.assertIsNotNone(m)
+        self.assertIsNotNone(ts_m)
+        # Re-sign timestamp 5s in past so anti-bot min_submit_seconds check passes cleanly
+        post_res = self.csrf_client.post('/contact/', {
+            'csrfmiddlewaretoken': m.group(1),
+            'name': 'Dr Verma',
+            'email': 'verma@clinic.org',
+            'phone': '+91 98200 44556',
+            'product': 'Adjustable Orthopedic Cervical Collar',
+            'message': 'Please share bulk quotation.',
+            'contact_ts': signing.dumps({'ts': round(time.time(), 3) - 5}, salt=CONTACT_FORM_TS_SALT),
+            'website': '',
+        })
+        self.assertEqual(post_res.status_code, 302)
+
+    def test_uncached_search_queries_hit_zero_db_queries_after_index_warm_and_preserve_quality(self):
+        mfg = Manufacturer.objects.create(name='PRC Surgical Devices', slug='prc-surgical-devices-srch')
+        cat = HealthCategory.objects.create(name='Orthopedic Products', slug='orthopedic-products-srch')
+        Medicine.objects.create(
+            name='Adjustable Orthopedic Cervical Collar',
+            slug='adjustable-cervical-collar-srch',
+            generic_name='Semi-Rigid Anatomical Neck Immobilizer',
+            uses='Cervical spine support and neck pain immobilization',
+            manufacturer=mfg,
+            category=cat,
+            is_active=True,
+        )
+        Medicine.objects.create(
+            name='Panadol Extra',
+            slug='panadol-extra-srch',
+            generic_name='Paracetamol 500mg',
+            uses='Fever headache and stomach discomfort relief',
+            manufacturer=mfg,
+            category=cat,
+            is_active=True,
+        )
+
+        # Warm index once via homepage / catalog load
+        self.assertEqual(self.client.get('/').status_code, 200)
+        self.assertEqual(self.client.get('/medicines/').status_code, 200)
+
+        # Now brand-new never-before-searched queries must run in 0 SQL queries cleanly
+        with self.assertNumQueries(0):
+            r_med = self.client.get('/medicines/?q=collar')
+        self.assertEqual(r_med.status_code, 200)
+        self.assertIn('Adjustable Orthopedic Cervical Collar', r_med.content.decode('utf-8'))
+
+        with self.assertNumQueries(0):
+            r_api = self.client.get('/api/search-suggest/?q=co')
+        self.assertEqual(r_api.status_code, 200)
+        data = json.loads(r_api.content.decode('utf-8'))
+        self.assertEqual(data['medicines'][0]['name'], 'Adjustable Orthopedic Cervical Collar')
+
+        # Bilingual Hinglish symptom expansion quality stays 100% preserved with 0 queries
+        with self.assertNumQueries(0):
+            r_sym = self.client.get('/api/search-suggest/?q=bukhar')
+        self.assertEqual(r_sym.status_code, 200)
+        sym_data = json.loads(r_sym.content.decode('utf-8'))
+        self.assertTrue(sym_data['has_symptom_expansion'])
+        self.assertTrue(any(m['name'] == 'Panadol Extra' for m in sym_data['medicines']))

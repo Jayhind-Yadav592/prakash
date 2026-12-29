@@ -4,10 +4,23 @@ Provides intelligent query parsing, stop-word removal, and semantic symptom-to-m
 supporting English, Hindi (Devanagari), Hinglish, and colloquial healthcare queries.
 """
 
+import hashlib
 import re
 import unicodedata
-from django.db.models import Q, Case, When, Value, IntegerField
-from .models import Medicine, HealthCategory, HealthCondition
+from types import SimpleNamespace
+from django.conf import settings
+from django.core.cache import cache
+from .models import (
+    CategoryImage,
+    HealthCategory,
+    HealthCondition,
+    Manufacturer,
+    Medicine,
+    get_catalog_cache_version,
+)
+
+# Per-worker L1 in-process cache keyed on (catalog_cache_ver, MEDIA_ROOT) for <1ms search execution
+_WORKER_SEARCH_INDEX = {}
 
 # Common filler and stop words in Hindi (Devanagari & Romanized), Hinglish, and English
 STOP_WORDS = {
@@ -323,108 +336,222 @@ def extract_search_tokens(raw_query):
 
     return core_tokens, list(expanded_terms)
 
+def _build_catalog_search_index():
+    """
+    Build a compact pure-Python search index across all active medicines, categories, conditions,
+    manufacturers, and dosage forms in a single batched DB pass.
+    """
+    # Pre-compute category counts identically to views.get_categories_with_counts()
+    categories_raw = list(HealthCategory.objects.all())
+    img_counts = {}
+    med_counts = {}
+    for cid in CategoryImage.objects.filter(is_active=True).exclude(category_id__isnull=True).values_list('category_id', flat=True):
+        img_counts[cid] = img_counts.get(cid, 0) + 1
+    for cid in Medicine.objects.filter(is_active=True).exclude(category_id__isnull=True).values_list('category_id', flat=True):
+        med_counts[cid] = med_counts.get(cid, 0) + 1
+
+    categories = []
+    cat_by_id = {}
+    for c in categories_raw:
+        item_count = img_counts.get(c.id) or med_counts.get(c.id) or 5
+        rec = SimpleNamespace(
+            id=c.id,
+            name=c.name,
+            slug=c.slug,
+            item_count=item_count,
+            name_l=(c.name or '').lower(),
+            desc_l=(c.description or '').lower(),
+        )
+        categories.append(rec)
+        cat_by_id[c.id] = rec
+    categories.sort(key=lambda c: c.item_count, reverse=True)
+
+    conditions = []
+    for cond in HealthCondition.objects.select_related('category').all():
+        c_rec = cat_by_id.get(cond.category_id) or SimpleNamespace(
+            name=cond.category.name if cond.category else '',
+            slug=cond.category.slug if cond.category else '',
+        )
+        conditions.append(SimpleNamespace(
+            id=cond.id,
+            name=cond.name,
+            slug=cond.slug,
+            category=c_rec,
+            name_l=(cond.name or '').lower(),
+            desc_l=(cond.description or '').lower(),
+        ))
+
+    meds_qs = (
+        Medicine.objects.filter(is_active=True)
+        .select_related('manufacturer', 'category')
+        .prefetch_related('category_image_assets', 'images', 'categories', 'conditions')
+        .order_by('name')
+    )
+    medicines = []
+    mfg_counts = {}
+    forms_set = set()
+    for m in meds_qs:
+        mfg_name = m.manufacturer.name if m.manufacturer else ''
+        if mfg_name:
+            mfg_counts[mfg_name] = mfg_counts.get(mfg_name, 0) + 1
+        if m.form:
+            forms_set.add(m.form)
+
+        primary_cat_name = m.category.name if m.category else ''
+        primary_cat_slug = m.category.slug if m.category else ''
+        all_cat_names = tuple((c.name or '').lower() for c in m.categories.all())
+        all_cond_names = tuple((cd.name or '').lower() for cd in m.conditions.all())
+
+        medicines.append(SimpleNamespace(
+            id=m.id,
+            name=m.name,
+            slug=m.slug,
+            generic_name=m.generic_name,
+            brand_name=m.brand_name,
+            composition=m.composition,
+            form=m.form,
+            prescription_required=m.prescription_required,
+            manufacturer=SimpleNamespace(name=mfg_name),
+            category=SimpleNamespace(name=primary_cat_name, slug=primary_cat_slug) if primary_cat_name else None,
+            get_display_image_url=m.get_display_image_url,
+            name_l=(m.name or '').lower(),
+            generic_l=(m.generic_name or '').lower(),
+            brand_l=(m.brand_name or '').lower(),
+            aka_l=(m.also_known_as or '').lower(),
+            comp_l=(m.composition or '').lower(),
+            form_l=(m.form or '').lower(),
+            mfg_l=mfg_name.lower(),
+            uses_l=(m.uses or '').lower(),
+            overview_l=(m.overview or '').lower(),
+            desc_l=(m.description or '').lower(),
+            how_l=(m.how_it_works or '').lower(),
+            primary_cat_l=primary_cat_name.lower(),
+            cat_names_l=all_cat_names,
+            cond_names_l=all_cond_names,
+            sort_key=((m.name or '').lower(), m.name or ''),
+        ))
+
+    manufacturers = [
+        SimpleNamespace(name=name, medicine_count=cnt)
+        for name, cnt in sorted(mfg_counts.items(), key=lambda x: x[0].lower())
+    ]
+    forms = sorted(forms_set, key=lambda s: s.lower())
+
+    return {
+        'medicines': medicines,
+        'categories': categories,
+        'conditions': conditions,
+        'manufacturers': manufacturers,
+        'forms': forms,
+    }
+
+
+def get_catalog_search_index():
+    """Return L1/L2 cached catalog index for sub-millisecond search across all workers."""
+    ver = get_catalog_cache_version()
+    media_root = str(settings.MEDIA_ROOT)
+    l1_key = (ver, media_root)
+    idx = _WORKER_SEARCH_INDEX.get(l1_key)
+    if idx is not None:
+        return idx
+
+    root_hash = hashlib.sha256(media_root.encode('utf-8')).hexdigest()[:10]
+    l2_key = f'catalog_search_idx_v{ver}_{root_hash}'
+    idx = cache.get(l2_key)
+    if idx is None:
+        idx = _build_catalog_search_index()
+        cache.set(l2_key, idx, 600)
+
+    if len(_WORKER_SEARCH_INDEX) > 4:
+        _WORKER_SEARCH_INDEX.clear()
+    _WORKER_SEARCH_INDEX[l1_key] = idx
+    return idx
+
+
+def fast_medicine_catalog_filter(q='', form='', manufacturer=''):
+    """Filter active medicines in-memory matching /medicines/ SQL filter semantics at <2ms latency."""
+    idx = get_catalog_search_index()
+    meds = idx['medicines']
+    q_l = q.lower() if q else ''
+    form_l = form.lower() if form else ''
+    mfg_l = manufacturer.lower() if manufacturer else ''
+
+    if not q_l and not form_l and not mfg_l:
+        return meds, idx
+
+    filtered = []
+    for m in meds:
+        if form_l and form_l not in m.form_l:
+            continue
+        if mfg_l and mfg_l not in m.mfg_l:
+            continue
+        if q_l and not (
+            q_l in m.name_l
+            or q_l in m.generic_l
+            or q_l in m.comp_l
+            or q_l in m.desc_l
+        ):
+            continue
+        filtered.append(m)
+    return filtered, idx
+
+
 def execute_smart_search(raw_query, for_autocomplete=False):
     """
-    Executes a high-relevance multi-tiered search across Medicine catalog.
-    Returns: (medicines_queryset, matched_categories_queryset, matched_conditions_queryset, meta_info)
+    Executes a high-relevance multi-tiered search across the cached Medicine catalog index.
+    Returns: (medicines_list, matched_categories_list, matched_conditions_list, meta_info)
     """
     if not raw_query or not raw_query.strip():
-        return (Medicine.objects.none(), HealthCategory.objects.none(), HealthCondition.objects.none(), {})
+        return ([], [], [], {})
 
     core_tokens, expanded_keywords = extract_search_tokens(raw_query)
     clean_query = normalize_text(raw_query)
+    if not clean_query:
+        return ([], [], [], {})
 
-    # Base Queryset: lean columns & prefetches for fast autocomplete vs full search listing
-    if for_autocomplete:
-        base_qs = Medicine.objects.filter(is_active=True).select_related(
-            'manufacturer', 'category'
-        ).prefetch_related('category_image_assets', 'images').only(
-            'id', 'name', 'slug', 'generic_name', 'form',
-            'manufacturer__id', 'manufacturer__name',
-            'category__id', 'category__name',
-        )
-    else:
-        base_qs = Medicine.objects.filter(is_active=True).select_related(
-            'manufacturer', 'category'
-        ).prefetch_related('category_image_assets', 'images', 'categories', 'conditions')
-
-    # Tier 1: Direct Exact / Substring match in medicine name, generic name, brand name
-    tier1_q = (
-        Q(name__icontains=clean_query) |
-        Q(generic_name__icontains=clean_query) |
-        Q(brand_name__icontains=clean_query)
-    )
-
-    # Tier 2: Token match in names, generic name, brand name, composition, also_known_as
-    tier2_q = Q()
-    for token in core_tokens:
-        tier2_q |= (
-            Q(name__icontains=token) |
-            Q(generic_name__icontains=token) |
-            Q(brand_name__icontains=token) |
-            Q(also_known_as__icontains=token) |
-            Q(composition__icontains=token)
-        )
-
-    # Tier 3: Thesaurus & Symptom/Indication/Category match
-    tier3_q = Q()
+    idx = get_catalog_search_index()
     all_search_terms = list(set(core_tokens + expanded_keywords))
-    for term in all_search_terms:
-        tier3_q |= (
-            Q(name__icontains=term) |
-            Q(generic_name__icontains=term) |
-            Q(uses__icontains=term) |
-            Q(conditions__name__icontains=term) |
-            Q(categories__name__icontains=term) |
-            Q(category__name__icontains=term)
-        )
 
-    if for_autocomplete:
-        combined_filter = tier1_q | tier2_q | tier3_q
-        whens = [
-            When(tier1_q, then=Value(100)),
-            When(tier2_q, then=Value(80)),
-            When(tier3_q, then=Value(50)),
-        ]
-    else:
-        # Tier 4: Broad overview/description match (full search results page only)
-        tier4_q = Q()
-        for token in core_tokens:
-            tier4_q |= (
-                Q(overview__icontains=token) |
-                Q(description__icontains=token) |
-                Q(how_it_works__icontains=token)
-            )
-        combined_filter = tier1_q | tier2_q | tier3_q | tier4_q
-        whens = [
-            When(tier1_q, then=Value(100)),
-            When(tier2_q, then=Value(80)),
-            When(tier3_q, then=Value(50)),
-            When(tier4_q, then=Value(20)),
-        ]
+    scored = []
+    for m in idx['medicines']:
+        if clean_query in m.name_l or clean_query in m.generic_l or clean_query in m.brand_l:
+            score = 100
+        elif core_tokens and any(
+            t in m.name_l or t in m.generic_l or t in m.brand_l or t in m.aka_l or t in m.comp_l
+            for t in core_tokens
+        ):
+            score = 80
+        elif all_search_terms and any(
+            term in m.name_l
+            or term in m.generic_l
+            or term in m.uses_l
+            or term in m.primary_cat_l
+            or any(term in cn for cn in m.cat_names_l)
+            or any(term in cdn for cdn in m.cond_names_l)
+            for term in all_search_terms
+        ):
+            score = 50
+        elif (not for_autocomplete) and core_tokens and any(
+            t in m.overview_l or t in m.desc_l or t in m.how_l
+            for t in core_tokens
+        ):
+            score = 20
+        else:
+            continue
+        scored.append((score, m))
 
-    matched_medicines = base_qs.filter(combined_filter).distinct()
+    scored.sort(key=lambda pair: (-pair[0], pair[1].sort_key))
+    scored_medicines = [pair[1] for pair in scored]
 
-    # Annotate relevance score for optimal sorting (100 -> 80 -> 50 -> 20)
-    scored_medicines = matched_medicines.annotate(
-        relevance_score=Case(
-            *whens,
-            default=Value(10),
-            output_field=IntegerField()
-        )
-    ).order_by('-relevance_score', 'name')
+    matched_categories = [
+        c for c in idx['categories']
+        if clean_query in c.name_l or any(term in c.name_l or term in c.desc_l for term in all_search_terms)
+    ][:6]
 
-    # Also find matching categories
-    cat_q = Q(name__icontains=clean_query)
-    for term in all_search_terms:
-        cat_q |= Q(name__icontains=term) | Q(description__icontains=term)
-    matched_categories = HealthCategory.objects.filter(cat_q).distinct()[:6]
-
-    # Also find matching conditions
-    cond_q = Q(name__icontains=clean_query)
-    for term in all_search_terms:
-        cond_q |= Q(name__icontains=term) | Q(description__icontains=term)
-    matched_conditions = HealthCondition.objects.filter(cond_q).select_related('category').distinct()[:6]
+    matched_conditions = [
+        cd for cd in idx['conditions']
+        if clean_query in cd.name_l or any(term in cd.name_l or term in cd.desc_l for term in all_search_terms)
+    ][:6]
 
     meta_info = {
         'clean_query': clean_query,

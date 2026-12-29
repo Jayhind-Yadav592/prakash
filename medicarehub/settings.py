@@ -171,13 +171,24 @@ else:
         "Provide a TLS-enabled PostgreSQL URI (e.g. postgresql://user:pass@host/db?sslmode=require)."
     )
 
-CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'medicare-fast-cache',
-        'TIMEOUT': 600,
+if (not IS_TEST_RUN) and os.name == 'posix':
+    import tempfile
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+            'LOCATION': os.path.join(tempfile.gettempdir(), 'prc_django_cache'),
+            'TIMEOUT': 600,
+            'OPTIONS': {'MAX_ENTRIES': 3000},
+        }
     }
-}
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'medicare-fast-cache',
+            'TIMEOUT': 600,
+        }
+    }
 
 # ---------------------------------------------------------------------------
 # Authentication, Strong Password Policy & Hashing

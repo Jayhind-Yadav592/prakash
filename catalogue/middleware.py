@@ -206,9 +206,21 @@ class SecurityHeadersMiddleware:
         response.setdefault('X-Frame-Options', getattr(settings, 'X_FRAME_OPTIONS', 'DENY'))
         response.setdefault('Cross-Origin-Opener-Policy', getattr(settings, 'SECURE_CROSS_ORIGIN_OPENER_POLICY', 'same-origin'))
 
-        # Never cache authenticated admin/dashboard or private API responses in shared proxies/browsers
-        if path.startswith('/dashboard/') or path.startswith('/admin/') or path.startswith('/api/v1/'):
-            response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0, private'
+        # Never cache authenticated admin/dashboard, private APIs, or ANY HTML page containing a CSRF token
+        content_type = response.get('Content-Type', '')
+        has_csrf_token = (
+            'text/html' in content_type
+            and hasattr(response, 'content')
+            and b'csrfmiddlewaretoken' in response.content
+        )
+        if (
+            has_csrf_token
+            or path.startswith('/dashboard/')
+            or path.startswith('/admin/')
+            or path.startswith('/api/v1/')
+            or path == '/contact/'
+        ):
+            response['Cache-Control'] = 'private, no-store, no-cache, must-revalidate, max-age=0'
             response['Pragma'] = 'no-cache'
             response['Expires'] = '0'
 

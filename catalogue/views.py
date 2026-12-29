@@ -8,8 +8,9 @@ from django.db.models import Q, Count
 from django.core.cache import cache
 from django.views.decorators.http import require_GET
 from django.templatetags.static import static
+from django.conf import settings
 from .models import Medicine, HealthCategory, HealthCondition, Manufacturer, CategoryImage, RegionLandingPage, get_catalog_cache_version
-from .search_engine import execute_smart_search
+from .search_engine import execute_smart_search, fast_medicine_catalog_filter, get_catalog_search_index
 from .seo_utils import (
     SITE_EXPORT_FAQS,
     build_breadcrumb_json_ld,
@@ -134,7 +135,8 @@ def _cache_public_response(request, response, seconds: int = 60):
     if (
         request.method == 'GET'
         and getattr(response, 'status_code', None) == 200
-        and not (getattr(request, 'user', None) and request.user.is_authenticated)
+        and settings.SESSION_COOKIE_NAME not in request.COOKIES
+        and b'csrfmiddlewaretoken' not in getattr(response, 'content', b'')
     ):
         response.setdefault('Cache-Control', f'public, max-age={seconds}, stale-while-revalidate={seconds * 5}')
     return response
@@ -257,36 +259,19 @@ def home(request):
     return _cache_public_response(request, resp, seconds=60)
 
 def medicine_list(request):
-    medicines = Medicine.objects.filter(is_active=True).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images').order_by('name')
-    
-    # Filter by form
     form = sanitize_search_query(request.GET.get('form', ''), max_length=60)
-    if form:
-        medicines = medicines.filter(form__icontains=form)
-        
-    # Filter by manufacturer
     mfg = sanitize_search_query(request.GET.get('manufacturer', ''), max_length=100)
-    if mfg:
-        medicines = medicines.filter(manufacturer__name__icontains=mfg)
-
-    # Filter by keyword search
     q = sanitize_search_query(request.GET.get('q', ''), max_length=100)
-    if q:
-        medicines = medicines.filter(
-            Q(name__icontains=q) |
-            Q(generic_name__icontains=q) |
-            Q(composition__icontains=q) |
-            Q(description__icontains=q)
-        )
-        
+
+    medicines, idx = fast_medicine_catalog_filter(q=q, form=form, manufacturer=mfg)
     active_filters_count = (1 if form else 0) + (1 if mfg else 0) + (1 if q else 0)
-        
+
     paginator = Paginator(medicines, 12)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
-    
-    manufacturers = get_active_manufacturers()
-    forms = get_active_forms()
+
+    manufacturers = idx['manufacturers']
+    forms = idx['forms']
     
     raw_view = request.GET.get('view', 'grid')
     view_type = raw_view if raw_view in ('grid', 'list') else 'grid'
@@ -529,39 +514,36 @@ def condition_detail(request, category_slug, condition_slug):
 
 def search(request):
     query = sanitize_search_query(request.GET.get('q', ''), max_length=100)
-    
+    idx = get_catalog_search_index()
+
     if query:
         medicines, matched_categories, matched_conditions, meta_info = execute_smart_search(query)
     else:
-        medicines = Medicine.objects.filter(is_active=True).select_related(
-            'manufacturer', 'category'
-        ).prefetch_related('category_image_assets', 'images').order_by('name')
-        matched_categories = HealthCategory.objects.none()
-        matched_conditions = HealthCondition.objects.none()
+        medicines = idx['medicines']
+        matched_categories = []
+        matched_conditions = []
         meta_info = {}
-        
-    # Additional filters
+
     form = sanitize_search_query(request.GET.get('form', ''), max_length=60)
-    if form:
-        medicines = medicines.filter(form__icontains=form)
-        
     mfg = sanitize_search_query(request.GET.get('manufacturer', ''), max_length=100)
-    if mfg:
-        medicines = medicines.filter(manufacturer__name__icontains=mfg)
+    if form or mfg:
+        form_l = form.lower() if form else ''
+        mfg_l = mfg.lower() if mfg else ''
+        medicines = [
+            m for m in medicines
+            if (not form_l or form_l in m.form_l) and (not mfg_l or mfg_l in m.mfg_l)
+        ]
 
     paginator = Paginator(medicines, 12)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
-    total_results = page_obj.paginator.count if (query or form or mfg) else get_site_stats().get('sku_count', page_obj.paginator.count)
-    
-    manufacturers = get_active_manufacturers()
-    forms = get_active_forms()
-    
+    total_results = page_obj.paginator.count
+
     return render(request, 'search_results.html', {
         'page_obj': page_obj,
         'query': query,
-        'manufacturers': manufacturers,
-        'forms': forms,
+        'manufacturers': idx['manufacturers'],
+        'forms': idx['forms'],
         'total_results': total_results,
         'matched_categories': matched_categories,
         'matched_conditions': matched_conditions,

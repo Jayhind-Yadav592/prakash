@@ -328,7 +328,7 @@
             <div class="card h-full p-2.5 sm:p-4 flex flex-col hover:shadow-lg transition-all duration-300 border border-[#D9E7F5] rounded-2xl bg-white group hover:border-primary/40 hover:-translate-y-1">
                 <!-- Image Container -->
                 <div class="aspect-square w-full flex-shrink-0 bg-[#F8FBFF] flex items-center justify-center rounded-xl mb-2.5 sm:mb-3 p-2 overflow-hidden border border-[#D9E7F5]/80 group-hover:bg-white transition-colors">
-                    <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}{% if med.form %} ({{ med.form }}){% endif %}" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" loading="lazy" width="300" height="300">
+                    <img src="{{ med.get_display_image_url }}" alt="{{ med.name }}{% if med.form %} ({{ med.form }}){% endif %}" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" loading="lazy" decoding="async" width="300" height="300">
                 </div>
                 
                 <!-- Badges -->
