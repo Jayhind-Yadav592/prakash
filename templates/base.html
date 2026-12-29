@@ -1014,17 +1014,24 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
         'ja': { name: '日本語', flag: '🇯🇵', label: '日本語 (Japanese)' },
     };
 
+    window._gtScriptLoaded = false;
+    window._gtWidgetCreated = false;
+    window._pendingLang = null;
+
     function googleTranslateElementInit() {
         try {
-            new google.translate.TranslateElement({
-                pageLanguage: 'en',
-                includedLanguages: 'en,zh-CN,ru,fr,es,ar,de,pt,ja',
-                autoDisplay: false,
-                layout: google.translate.TranslateElement.InlineLayout.SIMPLE
-            }, 'google_translate_element');
-            
-            // Check & apply stored language after SDK initialization
-            setTimeout(applySavedLanguage, 300);
+            if (!window._gtWidgetCreated && window.google && google.translate && google.translate.TranslateElement) {
+                window._gtWidgetCreated = true;
+                new google.translate.TranslateElement({
+                    pageLanguage: 'en',
+                    includedLanguages: 'en,zh-CN,ru,fr,es,ar,de,pt,ja',
+                    autoDisplay: false
+                }, 'google_translate_element');
+            }
+            const targetLang = window._pendingLang || getStoredLanguage();
+            if (targetLang && targetLang !== 'en') {
+                ensureAndApplyLanguage(targetLang);
+            }
         } catch(e) {
             console.warn('Google Translate Init Error:', e);
         }
@@ -1032,8 +1039,9 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
 
     function getStoredLanguage() {
         const match = document.cookie.match(/(^|;\s*)googtrans=\/en\/([a-zA-Z\-]+)/);
-        if (match && match[2]) return match[2];
-        return localStorage.getItem('medicare_site_language') || 'en';
+        if (match && match[2] && LANGUAGE_CONFIG[match[2]]) return match[2];
+        const saved = localStorage.getItem('medicare_site_language');
+        return (saved && LANGUAGE_CONFIG[saved]) ? saved : 'en';
     }
 
     function setLanguageCookie(langCode) {
@@ -1066,6 +1074,10 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
     }
 
     function loadGoogleTranslate() {
+        if (window.google && google.translate && google.translate.TranslateElement && !window._gtWidgetCreated) {
+            googleTranslateElementInit();
+            return;
+        }
         if (window._gtScriptLoaded || document.getElementById('gtScriptEl')) return;
         window._gtScriptLoaded = true;
         const s = document.createElement('script');
@@ -1075,33 +1087,78 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
         document.body.appendChild(s);
     }
 
+    function _restoreOriginalEnglish(combo) {
+        // Prefer in-place Google Translate restore without reloading the page
+        if (combo && Array.from(combo.options).some(o => o.value === 'en')) {
+            combo.value = 'en';
+            combo.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+        }
+        const frames = document.querySelectorAll('iframe.VIpgJd-ZVi9od-ORHb-OEVmcd, iframe.goog-te-banner-frame');
+        for (const frame of frames) {
+            try {
+                const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+                if (!doc) continue;
+                const restoreBtn = doc.querySelector('button[id$=".restore"], a[id$=".restore"], .goog-close-link');
+                if (restoreBtn) {
+                    restoreBtn.click();
+                    return true;
+                }
+            } catch (e) { /* cross-origin guard */ }
+        }
+        if (combo && Array.from(combo.options).some(o => o.value === '')) {
+            combo.value = '';
+            combo.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return false;
+    }
+
+    function ensureAndApplyLanguage(langCode, attempt = 0) {
+        if (window._pendingLang && window._pendingLang !== langCode) return;
+        loadGoogleTranslate();
+
+        const combo = document.querySelector('#google_translate_element select.goog-te-combo');
+        const hasOptions = combo && combo.options && combo.options.length > 1;
+        if (hasOptions) {
+            if (langCode === 'en') {
+                const restored = _restoreOriginalEnglish(combo);
+                if (!restored) {
+                    setTimeout(() => {
+                        if (window._pendingLang === 'en' &&
+                            (document.documentElement.classList.contains('translated-ltr') ||
+                             document.documentElement.classList.contains('translated-rtl'))) {
+                            window.location.reload();
+                        }
+                    }, 350);
+                }
+            } else if (Array.from(combo.options).some(o => o.value === langCode)) {
+                combo.value = langCode;
+                combo.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            return;
+        }
+
+        if (attempt < 120) {
+            setTimeout(() => ensureAndApplyLanguage(langCode, attempt + 1), 80);
+        } else if (langCode === 'en') {
+            window.location.reload();
+        }
+    }
+
     function selectLanguage(langCode) {
+        window._pendingLang = langCode;
         setLanguageCookie(langCode);
         updateLanguageUI(langCode);
         closeAllLangMenus();
-        
-        // Trigger Google Translate engine (lazy-loading script on first non-English selection)
-        const selectElem = document.querySelector('#google_translate_element select');
-        if (selectElem) {
-            selectElem.value = langCode;
-            selectElem.dispatchEvent(new Event('change'));
-        } else if (langCode !== 'en') {
-            loadGoogleTranslate();
-        } else {
-            window.location.reload();
-        }
+        ensureAndApplyLanguage(langCode);
     }
 
     function applySavedLanguage() {
         const saved = getStoredLanguage();
         updateLanguageUI(saved);
         if (saved && saved !== 'en') {
-            loadGoogleTranslate();
-            const selectElem = document.querySelector('#google_translate_element select');
-            if (selectElem && selectElem.value !== saved) {
-                selectElem.value = saved;
-                selectElem.dispatchEvent(new Event('change'));
-            }
+            window._pendingLang = saved;
+            ensureAndApplyLanguage(saved);
         }
     }
 
