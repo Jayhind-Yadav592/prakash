@@ -90,11 +90,8 @@ def is_admin_user(user):
 
 def clear_catalog_cache():
     """Clear cached catalog querysets so changes reflect immediately."""
-    cache.delete('site_stats')
-    cache.delete('categories_with_counts')
-    cache.delete('active_manufacturers_annotated')
-    cache.delete('active_forms')
-    cache.delete('all_gallery_medicines')
+    from .models import bump_catalog_cache
+    bump_catalog_cache()
 
 
 def get_unique_slug(model_class, text, current_id=None):

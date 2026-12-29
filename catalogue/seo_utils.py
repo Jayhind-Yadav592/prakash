@@ -618,45 +618,60 @@ def build_local_business_json_ld() -> str:
 
 
 def seo_context(request):
-    """Global SEO template context processor."""
+    """Global SEO template context processor with fast memory caching."""
+    from django.core.cache import cache
+    from .models import get_catalog_cache_version
+
     base_url = get_site_base_url()
     path = getattr(request, 'path', '/') or '/'
-    default_logo_url = build_absolute_url(static('branding/prc_logo.png'))
+    ver = get_catalog_cache_version()
+
+    org_cache_key = f'seo_org_json_v{ver}:{base_url}'
+    org_json_ld = cache.get(org_cache_key)
+    if org_json_ld is None:
+        default_logo_url = build_absolute_url(static('branding/prc_logo.png'))
+        org_schema = {
+            '@context': 'https://schema.org',
+            '@type': 'Organization',
+            '@id': base_url + '/#organization',
+            'name': BUSINESS_NAME,
+            'alternateName': 'PRC Surgical Wholesale Distribution',
+            'url': base_url + '/',
+            'logo': default_logo_url,
+            'foundingDate': '2024',
+            'founder': {
+                '@type': 'Person',
+                'name': 'Prakash R Choudhary',
+                'jobTitle': 'Chief Executive Officer',
+            },
+            'address': _build_postal_address(),
+            'contactPoint': {
+                '@type': 'ContactPoint',
+                'telephone': '+91-95293-97379',
+                'email': 'info@prcsurgical.com',
+                'contactType': 'sales',
+                'availableLanguage': ['English'],
+            },
+            'sameAs': BUSINESS_SAME_AS,
+        }
+        org_json_ld = safe_json_ld(org_schema)
+        cache.set(org_cache_key, org_json_ld, 600)
+
     default_og_image = build_absolute_url(static('branding/wide_product_range.jpg'))
 
-    org_schema = {
-        '@context': 'https://schema.org',
-        '@type': 'Organization',
-        '@id': base_url + '/#organization',
-        'name': BUSINESS_NAME,
-        'alternateName': 'PRC Surgical Wholesale Distribution',
-        'url': base_url + '/',
-        'logo': default_logo_url,
-        'foundingDate': '2024',
-        'founder': {
-            '@type': 'Person',
-            'name': 'Prakash R Choudhary',
-            'jobTitle': 'Chief Executive Officer',
-        },
-        'address': _build_postal_address(),
-        'contactPoint': {
-            '@type': 'ContactPoint',
-            'telephone': '+91-95293-97379',
-            'email': 'info@prcsurgical.com',
-            'contactType': 'sales',
-            'availableLanguage': ['English'],
-        },
-        'sameAs': BUSINESS_SAME_AS,
-    }
-
-    published_regions = []
-    try:
-        from .models import RegionLandingPage
-        published_regions = list(
-            RegionLandingPage.objects.filter(is_published=True).order_by('display_order', 'region_name')[:10]
-        )
-    except Exception:
-        published_regions = []
+    reg_cache_key = f'seo_pub_regions_v{ver}'
+    published_regions = cache.get(reg_cache_key)
+    if published_regions is None:
+        try:
+            from .models import RegionLandingPage
+            published_regions = list(
+                RegionLandingPage.objects.filter(is_published=True)
+                .only('slug', 'region_name', 'display_order')
+                .order_by('display_order', 'region_name')[:10]
+            )
+            cache.set(reg_cache_key, published_regions, 600)
+        except Exception:
+            published_regions = []
 
     return {
         'SITE_BASE_URL': base_url,
@@ -664,6 +679,6 @@ def seo_context(request):
         'is_robots_disallowed': is_robots_disallowed_path(path),
         'ga4_measurement_id': get_active_ga4_id(request, path),
         'default_og_image': default_og_image,
-        'org_json_ld': safe_json_ld(org_schema),
+        'org_json_ld': org_json_ld,
         'published_regions': published_regions,
     }

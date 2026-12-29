@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}{{ seo_title|default:"PRC SURGICAL | Medical & Surgical Supplies Wholesaler India" }}{% endblock %}
+{% block extra_head %}
+<link rel="preload" as="image" type="image/webp" imagesrcset="{% static 'branding/hero/surgical_instruments_960.webp' %} 960w, {% static 'branding/hero/surgical_instruments_1920.webp' %} 1920w, {% static 'branding/hero/surgical_instruments.webp' %} 3840w" imagesizes="100vw" fetchpriority="high">
+{% endblock %}
 
 {% block hero %}
 <section id="heroSection" class="relative w-full overflow-hidden border-b border-[#D9E7F5] shadow-xs mb-3 sm:mb-5 md:mb-8" style="background: linear-gradient(90deg, #062A6A 0%, #094596 55%, #073884 100%); transition: background-color 850ms ease;">
@@ -14,8 +17,8 @@
                 <!-- Clickable 4K Hero Slide (Text rendered as crisp HTML + SVG so zooming never blurs) -->
                 <a href="{{ s.cta_url|default:'/health-categories/' }}" class="block w-full h-full relative select-none cursor-pointer group" title="View {{ s.name }} wholesale details" aria-label="View {{ s.name }} wholesale details">
                     <picture class="block w-full h-full select-none pointer-events-none">
-                        <source srcset="{{ s.image_webp }}" type="image/webp">
-                        <img src="{{ s.image_jpg }}" alt="{{ s.name }}" class="w-full h-full object-cover object-right sm:object-center pointer-events-none select-none block transition-transform duration-700 ease-out group-hover:scale-[1.008]" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" fetchpriority="{% if forloop.first %}high{% else %}auto{% endif %}" width="3840" height="1920">
+                        <source srcset="{{ s.image_webp_960 }} 960w, {{ s.image_webp_1920 }} 1920w, {{ s.image_webp }} 3840w" sizes="100vw" type="image/webp">
+                        <img src="{{ s.image_jpg }}" alt="{{ s.name }}" class="w-full h-full object-cover object-right sm:object-center pointer-events-none select-none block transition-transform duration-700 ease-out group-hover:scale-[1.008]" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" decoding="{% if forloop.first %}sync{% else %}async{% endif %}" fetchpriority="{% if forloop.first %}high{% else %}auto{% endif %}" width="3840" height="1920">
                     </picture>
 
                     <!-- Subtle mobile readability scrim on narrow phones; desktop left side stays pure background -->

@@ -1,6 +1,37 @@
+import os
+import re
+from functools import lru_cache
 from django.conf import settings
+from django.core.cache import cache
 from django.db import models
+from django.db.models.signals import post_delete, post_save
 from django.utils.text import slugify
+
+
+def get_catalog_cache_version() -> int:
+    """Return a fast monotonic cache generation integer so writes invalidate all derived read caches in O(1)."""
+    ver = cache.get('catalogue_cache_ver')
+    if ver is None:
+        ver = 1
+        cache.set('catalogue_cache_ver', ver, None)
+    return int(ver)
+
+
+def bump_catalog_cache(**_kwargs):
+    """Invalidate derived read caches immediately whenever catalog/region models change."""
+    ver = cache.get('catalogue_cache_ver') or 1
+    cache.set('catalogue_cache_ver', int(ver) + 1, None)
+    for key in (
+        'site_stats',
+        'categories_with_counts',
+        'active_manufacturers_annotated',
+        'active_forms',
+        'all_gallery_medicines',
+        'seo_published_regions',
+    ):
+        cache.delete(key)
+    _category_disk_image_cached.cache_clear()
+    _resolve_local_media_file_cached.cache_clear()
 
 class Manufacturer(models.Model):
     name = models.CharField(max_length=255)
@@ -266,10 +297,7 @@ class HealthCategory(models.Model):
             'surgical-products': 'surgical-products.webp',
         }
         filename = mapping.get(slug, f"{slug}.webp")
-        disk_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'health-categories', filename)
-        if os.path.isfile(disk_path):
-            return static(f"images/health-categories/{filename}")
-        return static("branding/health_categories_hero.jpg")
+        return _category_disk_image_cached(str(settings.BASE_DIR), filename)
 
     @property
     def image_url(self):
@@ -287,11 +315,11 @@ class CategoryImage(models.Model):
     medicine = models.ForeignKey('Medicine', on_delete=models.SET_NULL, null=True, blank=True, related_name='category_image_assets')
     image = models.ImageField(upload_to='category_images/', max_length=500)
     image_hash = models.CharField(max_length=64, unique=True, db_index=True)
-    file_name = models.CharField(max_length=255)
+    file_name = models.CharField(max_length=255, db_index=True)
     file_path = models.CharField(max_length=500, blank=True)
     file_size = models.BigIntegerField(default=0)
     is_primary = models.BooleanField(default=False)
-    is_active = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -353,32 +381,82 @@ def resolve_media_url(img_field):
     return f"/media/{clean_rel}"
 
 
+@lru_cache(maxsize=128)
+def _category_disk_image_cached(base_dir: str, filename: str) -> str:
+    """Resolve category image static URL once per filename cleanly without repeated disk stat calls."""
+    from django.templatetags.static import static
+    disk_path = os.path.join(base_dir, 'static', 'images', 'health-categories', filename)
+    if os.path.isfile(disk_path):
+        return static(f"images/health-categories/{filename}")
+    return static("branding/health_categories_hero.jpg")
+
+
+@lru_cache(maxsize=2048)
+def _resolve_local_media_file_cached(media_root: str, rel: str) -> str:
+    """Resolve an existing local media path (preferring WebP sibling) once per path."""
+    full_path = os.path.join(media_root, rel)
+    if not os.path.isfile(full_path):
+        return ""
+    root_rel, ext = os.path.splitext(rel)
+    if ext.lower() not in ('.webp', '.avif'):
+        webp_rel = root_rel + '.webp'
+        if os.path.isfile(os.path.join(media_root, webp_rel)):
+            return f"/media/{webp_rel.replace(os.sep, '/')}"
+    return f"/media/{rel}"
+
+
 def _resolve_existing_media_url(img_field):
     """Return resolved image URL if remote (`https://`) or actually present on local disk (preferring WebP sibling)."""
     url = resolve_media_url(img_field)
     if not url:
         return ""
     if url.startswith('/media/'):
-        import os
-        from django.conf import settings
         rel = url[len('/media/'):].lstrip('/')
-        full_path = os.path.join(settings.MEDIA_ROOT, rel)
-        if not os.path.isfile(full_path):
-            return ""
-        root_rel, ext = os.path.splitext(rel)
-        if ext.lower() not in ('.webp', '.avif'):
-            webp_rel = root_rel + '.webp'
-            if os.path.isfile(os.path.join(settings.MEDIA_ROOT, webp_rel)):
-                return f"/media/{webp_rel.replace(os.sep, '/')}"
+        media_root = str(settings.MEDIA_ROOT)
+        resolved = _resolve_local_media_file_cached(media_root, rel)
+        if not resolved:
+            _resolve_local_media_file_cached.cache_clear()
+            resolved = _resolve_local_media_file_cached(media_root, rel)
+        return resolved
     return url
 
 
+def get_category_image_lookup_map() -> dict:
+    """Return {category_id: [(file_name_lower, resolved_url), ...]} cached to avoid N+1 CategoryImage queries."""
+    ver = get_catalog_cache_version()
+    cache_key = f'cat_img_kw_map_v{ver}'
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    mapping = {}
+    assets = (
+        CategoryImage.objects.filter(is_active=True)
+        .prefetch_related('categories')
+        .only('id', 'category_id', 'file_name', 'image')
+    )
+    for asset in assets:
+        if not asset.image:
+            continue
+        url = _resolve_existing_media_url(asset.image)
+        if not url:
+            continue
+        entry = (asset.file_name.lower(), url)
+        if asset.category_id:
+            mapping.setdefault(asset.category_id, []).append(entry)
+        for cat in asset.categories.all():
+            if cat.id != asset.category_id:
+                mapping.setdefault(cat.id, []).append(entry)
+    cache.set(cache_key, mapping, 600)
+    return mapping
+
+
 class Medicine(models.Model):
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=255, db_index=True)
     slug = models.SlugField(max_length=255, unique=True, blank=True)
     generic_name = models.CharField(max_length=255, blank=True)
     composition = models.TextField(blank=True)
-    form = models.CharField(max_length=100, blank=True) # e.g. Tablet, Capsule, Syrup
+    form = models.CharField(max_length=100, blank=True, db_index=True) # e.g. Tablet, Capsule, Syrup
     manufacturer = models.ForeignKey(Manufacturer, on_delete=models.CASCADE, related_name='medicines')
     
     # Categories and Conditions
@@ -420,11 +498,17 @@ class Medicine(models.Model):
     pregnancy_category = models.CharField(max_length=50, blank=True)
     alcohol_interaction = models.CharField(max_length=255, blank=True)
     
-    is_featured = models.BooleanField(default=False)
-    is_active = models.BooleanField(default=True)
+    is_featured = models.BooleanField(default=False, db_index=True)
+    is_active = models.BooleanField(default=True, db_index=True)
     is_indexable = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['is_active', 'name'], name='med_active_name_idx'),
+            models.Index(fields=['is_featured', 'is_active'], name='med_feat_active_idx'),
+        ]
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -480,27 +564,17 @@ class Medicine(models.Model):
             elif self.categories.exists():
                 cat_to_check = self.categories.first()
 
-        # Tier 2: Exact or high-confidence keyword match in real CategoryImages
-        import re
+        # Tier 2: Fast cached lookup in real CategoryImages (zero N+1 SQL queries)
         med_keywords = [
             w.lower() for w in re.split(r'[\s\-_,]+', self.name + ' ' + (self.generic_name or ''))
             if len(w) > 2 and not re.match(r'^\d+(mg|ml|gm|mcg|k)?$', w.lower())
         ]
 
-        from .models import CategoryImage
         if cat_to_check and med_keywords:
-            cat_images = CategoryImage.objects.filter(
-                models.Q(category=cat_to_check) | models.Q(categories=cat_to_check),
-                is_active=True
-            ).distinct()
-
-            for cat_img in cat_images:
-                fn_lower = cat_img.file_name.lower()
+            cat_entries = get_category_image_lookup_map().get(cat_to_check.id, ())
+            for fn_lower, resolved_url in cat_entries:
                 if any(kw in fn_lower for kw in med_keywords):
-                    if cat_img.image:
-                        url = _resolve_existing_media_url(cat_img.image)
-                        if url:
-                            return url
+                    return resolved_url
 
         # Fallback to validated category asset or default branding visual to prevent broken <img> tags
         if cat_to_check:
@@ -613,3 +687,8 @@ class RegionLandingPage(models.Model):
     def __str__(self):
         status = 'Published' if self.is_published else 'Draft'
         return f"{self.region_name} ({status})"
+
+
+for _catalog_model in (Manufacturer, HealthCategory, CategoryImage, HealthCondition, Medicine, MedicineImage, RegionLandingPage):
+    post_save.connect(bump_catalog_cache, sender=_catalog_model)
+    post_delete.connect(bump_catalog_cache, sender=_catalog_model)

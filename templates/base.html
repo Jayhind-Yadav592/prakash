@@ -28,46 +28,10 @@
     <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}?v=2">
     <link rel="icon" type="image/png" href="{% static 'favicon.png' %}?v=2">
     <link rel="apple-touch-icon" href="{% static 'favicon.png' %}?v=2">
-    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#0878D1',
-                        'primary-light': '#2D9CDB',
-                        'primary-dark': '#065A9E',
-                        secondary: '#2D9CDB',
-                        accent: '#0878D1',
-                        'accent-light': '#2D9CDB',
-                        mint: '#EAF5FF',
-                        bg: '#F0F7FF',
-                        'bg-alt': '#E7F1FC',
-                        'bg-hero': '#EAF5FF',
-                        'input-bg': '#F8FBFF',
-                        heading: '#14233B',
-                        body: '#52627A',
-                        muted: '#71839B',
-                        textMain: '#14233B',
-                        textSec: '#52627A',
-                        textMuted: '#71839B',
-                        borderL: '#D9E7F5',
-                        footer: '#142B45',
-                        footerText: '#EAF3FF',
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                    },
-                    boxShadow: {
-                        card: '0 2px 8px 0 rgba(20, 35, 59, 0.04)',
-                        'card-hover': '0 16px 32px -6px rgba(8, 120, 209, 0.12), 0 8px 16px -2px rgba(20, 35, 59, 0.06)',
-                    }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="{% static 'css/tailwind.min.css' %}">
     <style>
 :root {
             --bg-main: #F0F7FF;
@@ -268,17 +232,11 @@
             display: none !important;
         }
     </style>
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
-    {% if ga4_measurement_id %}
-    <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga4_measurement_id }}"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', '{{ ga4_measurement_id }}');
-    </script>
-    {% endif %}
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="preload" href="{% static 'css/fa-subset.min.css' %}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="{% static 'css/fa-subset.min.css' %}" rel="stylesheet"></noscript>
+    {% block extra_head %}{% endblock %}
 </head>
 <body class="flex flex-col min-h-screen pb-20 md:pb-0">
     <!-- Top Bar -->
@@ -304,7 +262,7 @@
             <a href="{% url 'catalogue:home' %}" class="flex items-center group flex-shrink-0 notranslate min-w-0" translate="no">
                 <div class="w-9 h-9 sm:w-10 sm:h-10 xl:w-11 xl:h-11 rounded-xl bg-white/95 border border-white/25 p-0.5 flex items-center justify-center mr-2 sm:mr-2.5 shadow-sm group-hover:scale-105 transition-all flex-shrink-0 overflow-hidden">
                     <picture class="w-full h-full flex items-center justify-center">
-                        <source srcset="{% static 'branding/prc_logo.webp' %}" type="image/webp">
+                        <source srcset="{% static 'branding/prc_logo_nav.webp' %}" type="image/webp">
                         <img src="{% static 'branding/prc_logo.png' %}" alt="PRC Surgical Logo" class="w-full h-full object-contain select-none" width="44" height="44">
                     </picture>
                 </div>
@@ -498,7 +456,7 @@
             <div class="flex items-center notranslate" translate="no">
                 <div class="w-10 h-10 rounded-xl bg-white p-0.5 flex items-center justify-center mr-2.5 shadow-md flex-shrink-0 overflow-hidden">
                     <picture class="w-full h-full flex items-center justify-center">
-                        <source srcset="{% static 'branding/prc_logo.webp' %}" type="image/webp">
+                        <source srcset="{% static 'branding/prc_logo_nav.webp' %}" type="image/webp">
                         <img src="{% static 'branding/prc_logo.png' %}" alt="PRC Surgical Logo" class="w-full h-full object-contain select-none" width="40" height="40" loading="lazy">
                     </picture>
                 </div>
@@ -622,7 +580,7 @@
                 <a href="{% url 'catalogue:home' %}" class="flex items-center mb-4 notranslate" translate="no">
                     <div class="w-12 h-12 rounded-xl bg-white p-1 flex items-center justify-center mr-3 shadow-md flex-shrink-0 overflow-hidden">
                         <picture class="w-full h-full flex items-center justify-center">
-                            <source srcset="{% static 'branding/prc_logo.webp' %}" type="image/webp">
+                            <source srcset="{% static 'branding/prc_logo_nav.webp' %}" type="image/webp">
                             <img src="{% static 'branding/prc_logo.png' %}" alt="PRC Surgical Logo" class="w-full h-full object-contain select-none" width="48" height="48" loading="lazy">
                         </picture>
                     </div>
@@ -1107,16 +1065,28 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
         });
     }
 
+    function loadGoogleTranslate() {
+        if (window._gtScriptLoaded || document.getElementById('gtScriptEl')) return;
+        window._gtScriptLoaded = true;
+        const s = document.createElement('script');
+        s.id = 'gtScriptEl';
+        s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+        s.async = true;
+        document.body.appendChild(s);
+    }
+
     function selectLanguage(langCode) {
         setLanguageCookie(langCode);
         updateLanguageUI(langCode);
         closeAllLangMenus();
         
-        // Trigger Google Translate engine
+        // Trigger Google Translate engine (lazy-loading script on first non-English selection)
         const selectElem = document.querySelector('#google_translate_element select');
         if (selectElem) {
             selectElem.value = langCode;
             selectElem.dispatchEvent(new Event('change'));
+        } else if (langCode !== 'en') {
+            loadGoogleTranslate();
         } else {
             window.location.reload();
         }
@@ -1126,6 +1096,7 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
         const saved = getStoredLanguage();
         updateLanguageUI(saved);
         if (saved && saved !== 'en') {
+            loadGoogleTranslate();
             const selectElem = document.querySelector('#google_translate_element select');
             if (selectElem && selectElem.value !== saved) {
                 selectElem.value = saved;
@@ -1141,6 +1112,7 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
         closeAllLangMenus();
         if (isHidden) {
             menu.classList.remove('hidden');
+            loadGoogleTranslate();
         }
     }
 
@@ -1163,6 +1135,14 @@ Hello PRC SURGICAL Team, I am reaching out regarding bulk pharmaceutical supplie
         applySavedLanguage();
     });
     </script>
-    <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+    {% if ga4_measurement_id %}
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga4_measurement_id }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', '{{ ga4_measurement_id }}');
+    </script>
+    {% endif %}
 </body>
 </html>

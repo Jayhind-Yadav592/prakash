@@ -8,7 +8,7 @@ from django.db.models import Q, Count
 from django.core.cache import cache
 from django.views.decorators.http import require_GET
 from django.templatetags.static import static
-from .models import Medicine, HealthCategory, HealthCondition, Manufacturer, CategoryImage, RegionLandingPage
+from .models import Medicine, HealthCategory, HealthCondition, Manufacturer, CategoryImage, RegionLandingPage, get_catalog_cache_version
 from .search_engine import execute_smart_search
 from .seo_utils import (
     SITE_EXPORT_FAQS,
@@ -129,9 +129,25 @@ def _resolve_hero_cta(slug, fallback='/medicines/'):
     return fallback
 
 
+def _cache_public_response(request, response, seconds: int = 60):
+    """Add browser/CDN caching headers strictly for anonymous read-only public HTML GET responses (never CSRF/auth)."""
+    if (
+        request.method == 'GET'
+        and getattr(response, 'status_code', None) == 200
+        and not (getattr(request, 'user', None) and request.user.is_authenticated)
+    ):
+        response.setdefault('Cache-Control', f'public, max-age={seconds}, stale-while-revalidate={seconds * 5}')
+    return response
+
+
 def get_hero_slides():
-    """Returns 4 cohesive deep royal-blue healthcare & surgical hero slides with vector HTML overlay copy."""
-    return [
+    """Returns 4 cohesive deep royal-blue healthcare & surgical hero slides, cached in memory."""
+    ver = get_catalog_cache_version()
+    cache_key = f'hero_slides_v{ver}'
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+    slides = [
         {
             'id': 'surgical-instruments',
             'name': 'Surgical Instruments and Disposables',
@@ -145,6 +161,8 @@ def get_hero_slides():
             'cta_label': 'Explore Our Range',
             'accent_color': '#094596',
             'bg_color': '#062D73',
+            'image_webp_960': static('branding/hero/surgical_instruments_960.webp'),
+            'image_webp_1920': static('branding/hero/surgical_instruments_1920.webp'),
             'image_webp': static('branding/hero/surgical_instruments.webp'),
             'image_jpg': static('branding/hero/surgical_instruments.jpg'),
             'cta_url': _resolve_hero_cta('surgical-products', '/health-categories/'),
@@ -162,6 +180,8 @@ def get_hero_slides():
             'cta_label': 'Explore Our Range',
             'accent_color': '#094596',
             'bg_color': '#062D73',
+            'image_webp_960': static('branding/hero/orthopedic_supports_960.webp'),
+            'image_webp_1920': static('branding/hero/orthopedic_supports_1920.webp'),
             'image_webp': static('branding/hero/orthopedic_supports.webp'),
             'image_jpg': static('branding/hero/orthopedic_supports.jpg'),
             'cta_url': _resolve_hero_cta('orthopedic-products', '/health-categories/'),
@@ -179,6 +199,8 @@ def get_hero_slides():
             'cta_label': 'Explore Our Range',
             'accent_color': '#094596',
             'bg_color': '#062D73',
+            'image_webp_960': static('branding/hero/vitamins_supplements_960.webp'),
+            'image_webp_1920': static('branding/hero/vitamins_supplements_1920.webp'),
             'image_webp': static('branding/hero/vitamins_supplements.webp'),
             'image_jpg': static('branding/hero/vitamins_supplements.jpg'),
             'cta_url': _resolve_hero_cta('vitamins-supplements', '/health-categories/'),
@@ -196,25 +218,34 @@ def get_hero_slides():
             'cta_label': 'Explore Our Range',
             'accent_color': '#094596',
             'bg_color': '#062D73',
+            'image_webp_960': static('branding/hero/tablets_injectables_960.webp'),
+            'image_webp_1920': static('branding/hero/tablets_injectables_1920.webp'),
             'image_webp': static('branding/hero/tablets_injectables.webp'),
             'image_jpg': static('branding/hero/tablets_injectables.jpg'),
             'cta_url': '/medicines/',
         },
     ]
+    cache.set(cache_key, slides, 600)
+    return slides
 
 def home(request):
+    ver = get_catalog_cache_version()
     categories = get_categories_with_counts()[:12]
     all_gallery_medicines = get_all_gallery_medicines()
     hero_slides = get_hero_slides()
-    featured_medicines = list(Medicine.objects.filter(
-        is_featured=True, is_active=True
-    ).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images')[:5])
-    if not featured_medicines:
+    feat_key = f'home_featured_v{ver}'
+    featured_medicines = cache.get(feat_key)
+    if featured_medicines is None:
         featured_medicines = list(Medicine.objects.filter(
-            is_active=True
+            is_featured=True, is_active=True
         ).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images')[:5])
+        if not featured_medicines:
+            featured_medicines = list(Medicine.objects.filter(
+                is_active=True
+            ).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images')[:5])
+        cache.set(feat_key, featured_medicines, 300)
     stats = get_site_stats()
-    return render(request, 'home.html', {
+    resp = render(request, 'home.html', {
         'categories': categories,
         'hero_slides': hero_slides,
         'all_gallery_medicines': all_gallery_medicines,
@@ -223,6 +254,7 @@ def home(request):
         'json_ld_list': [build_website_json_ld(), build_local_business_json_ld()],
         **build_static_seo('home'),
     })
+    return _cache_public_response(request, resp, seconds=60)
 
 def medicine_list(request):
     medicines = Medicine.objects.filter(is_active=True).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images').order_by('name')
@@ -274,7 +306,7 @@ def medicine_list(request):
             meds_items,
         ),
     ]
-    return render(request, 'medicines.html', {
+    resp = render(request, 'medicines.html', {
         'page_obj': page_obj,
         'manufacturers': manufacturers,
         'forms': forms,
@@ -284,58 +316,67 @@ def medicine_list(request):
         'json_ld_list': json_ld_list,
         **meds_seo,
     })
+    return _cache_public_response(request, resp, seconds=60)
 
 def medicine_detail(request, slug):
-    medicine = get_object_or_404(
-        Medicine.objects.select_related('manufacturer', 'category', 'subcategory').prefetch_related('category_image_assets', 'images', 'categories', 'conditions'),
-        slug=slug, is_active=True
-    )
-    
-    # Query distinct real-image medicines from the same category
-    category_filter = Q()
-    if medicine.category:
-        category_filter = Q(category=medicine.category) | Q(categories=medicine.category)
-    elif medicine.categories.exists():
-        category_filter = Q(categories__in=medicine.categories.all())
+    ver = get_catalog_cache_version()
+    cache_key = f'med_detail_v{ver}:{slug}'
+    base_context = cache.get(cache_key)
+    if base_context is None:
+        medicine = get_object_or_404(
+            Medicine.objects.select_related('manufacturer', 'category', 'subcategory').prefetch_related('category_image_assets', 'images', 'categories', 'conditions'),
+            slug=slug, is_active=True
+        )
 
-    # Prioritize related medicines that have their own unique distinct image asset
-    related_medicines = list(
-        Medicine.objects.filter(
-            category_filter,
-            is_active=True,
-            category_image_assets__isnull=False
-        ).exclude(id=medicine.id).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images').distinct()[:4]
-    )
-    
-    # If fewer than 4, fill with other medicines in category
-    if len(related_medicines) < 4:
-        needed = 4 - len(related_medicines)
-        already_ids = [m.id for m in related_medicines] + [medicine.id]
-        extras = Medicine.objects.filter(
-            category_filter,
-            is_active=True
-        ).exclude(id__in=already_ids).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images').distinct()[:needed]
-        related_medicines.extend(list(extras))
-        
-    crumbs = [('Home', '/'), ('Medicines', '/medicines/')]
-    if medicine.category:
-        crumbs.append((medicine.category.name, f'/health-categories/{medicine.category.slug}/'))
-    crumbs.append((medicine.name, f'/medicines/{medicine.slug}/'))
-    json_ld_list = [
-        build_breadcrumb_json_ld(crumbs),
-        build_medicine_json_ld(medicine),
-    ]
-    faq_pairs = extract_medicine_faq_pairs(medicine)
-    if faq_pairs:
-        json_ld_list.append(build_faq_json_ld(faq_pairs))
+        # Query distinct real-image medicines from the same category
+        category_filter = Q()
+        if medicine.category:
+            category_filter = Q(category=medicine.category) | Q(categories=medicine.category)
+        elif medicine.categories.exists():
+            category_filter = Q(categories__in=medicine.categories.all())
 
-    base_context = {
-        'medicine': medicine,
-        'related_medicines': related_medicines,
-        'json_ld_list': json_ld_list,
-        'seo_noindex': not medicine.is_indexable,
-        **build_medicine_seo(medicine),
-    }
+        # Prioritize related medicines that have their own unique distinct image asset
+        related_medicines = list(
+            Medicine.objects.filter(
+                category_filter,
+                is_active=True,
+                category_image_assets__isnull=False
+            ).exclude(id=medicine.id).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images').distinct()[:4]
+        )
+
+        # If fewer than 4, fill with other medicines in category
+        if len(related_medicines) < 4:
+            needed = 4 - len(related_medicines)
+            already_ids = [m.id for m in related_medicines] + [medicine.id]
+            extras = Medicine.objects.filter(
+                category_filter,
+                is_active=True
+            ).exclude(id__in=already_ids).select_related('manufacturer', 'category').prefetch_related('category_image_assets', 'images').distinct()[:needed]
+            related_medicines.extend(list(extras))
+
+        crumbs = [('Home', '/'), ('Medicines', '/medicines/')]
+        if medicine.category:
+            crumbs.append((medicine.category.name, f'/health-categories/{medicine.category.slug}/'))
+        crumbs.append((medicine.name, f'/medicines/{medicine.slug}/'))
+        json_ld_list = [
+            build_breadcrumb_json_ld(crumbs),
+            build_medicine_json_ld(medicine),
+        ]
+        faq_pairs = extract_medicine_faq_pairs(medicine)
+        if faq_pairs:
+            json_ld_list.append(build_faq_json_ld(faq_pairs))
+
+        base_context = {
+            'medicine': medicine,
+            'related_medicines': related_medicines,
+            'json_ld_list': json_ld_list,
+            'seo_noindex': not medicine.is_indexable,
+            **build_medicine_seo(medicine),
+        }
+        cache.set(cache_key, base_context, 300)
+    else:
+        medicine = base_context['medicine']
+
     if request.method == 'POST':
         return _process_contact_inquiry(
             request,
@@ -365,11 +406,12 @@ def category_list(request):
             cat_items,
         ),
     ]
-    return render(request, 'categories.html', {
+    resp = render(request, 'categories.html', {
         'categories': categories,
         'json_ld_list': json_ld_list,
         **cats_seo,
     })
+    return _cache_public_response(request, resp, seconds=60)
 
 def _get_category_conditions(category):
     """Return category conditions annotated with active medicine counts, omitting empty conditions."""
@@ -427,7 +469,7 @@ def category_detail(request, slug):
             cat_med_items,
         ),
     ]
-    return render(request, 'category_detail.html', {
+    resp = render(request, 'category_detail.html', {
         'category': category,
         'conditions': conditions,
         'page_obj': page_obj,
@@ -435,6 +477,7 @@ def category_detail(request, slug):
         'json_ld_list': json_ld_list,
         **cat_seo,
     })
+    return _cache_public_response(request, resp, seconds=60)
 
 def category_detail_redirect(request, slug):
     """Gracefully redirect old /category/<slug>/ URLs to /health-categories/<slug>/"""
@@ -473,7 +516,7 @@ def condition_detail(request, category_slug, condition_slug):
             cond_med_items,
         ),
     ]
-    return render(request, 'category_detail.html', {
+    resp = render(request, 'category_detail.html', {
         'category': category,
         'condition': condition,
         'conditions': _get_category_conditions(category),
@@ -482,6 +525,7 @@ def condition_detail(request, category_slug, condition_slug):
         'json_ld_list': json_ld_list,
         **cond_seo,
     })
+    return _cache_public_response(request, resp, seconds=60)
 
 def search(request):
     query = sanitize_search_query(request.GET.get('q', ''), max_length=100)
@@ -505,10 +549,10 @@ def search(request):
     if mfg:
         medicines = medicines.filter(manufacturer__name__icontains=mfg)
 
-    total_results = medicines.count() if query or form or mfg else Medicine.objects.filter(is_active=True).count()
     paginator = Paginator(medicines, 12)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
+    total_results = page_obj.paginator.count if (query or form or mfg) else get_site_stats().get('sku_count', page_obj.paginator.count)
     
     manufacturers = get_active_manufacturers()
     forms = get_active_forms()
@@ -541,60 +585,71 @@ def search_suggest(request):
 
     query = sanitize_search_query(raw_q, max_length=100)
     if not query or len(query) < 2:
-        return JsonResponse({'medicines': [], 'categories': [], 'conditions': []})
+        resp = JsonResponse({'medicines': [], 'categories': [], 'conditions': []})
+        resp['Cache-Control'] = 'public, max-age=120, stale-while-revalidate=300'
+        return resp
 
-    medicines_qs, categories_qs, conditions_qs, meta = execute_smart_search(query)
-    
-    meds_data = []
-    for med in medicines_qs[:6]:
-        meds_data.append({
-            'name': med.name,
-            'generic_name': med.generic_name,
-            'form': med.form,
-            'manufacturer': med.manufacturer.name if med.manufacturer else '',
-            'image_url': med.get_display_image_url,
-            'url': f'/medicines/{med.slug}/',
-            'category': med.category.name if med.category else '',
-        })
+    ver = get_catalog_cache_version()
+    cache_key = f'ss_v{ver}:{query.lower()}'
+    payload = cache.get(cache_key)
+    if payload is None:
+        medicines_qs, categories_qs, conditions_qs, meta = execute_smart_search(query, for_autocomplete=True)
 
-    cats_data = []
-    for cat in categories_qs[:3]:
-        cats_data.append({
-            'name': cat.name,
-            'url': f'/health-categories/{cat.slug}/',
-            'item_count': cat.item_count,
-        })
+        meds_data = []
+        for med in medicines_qs[:6]:
+            meds_data.append({
+                'name': med.name,
+                'generic_name': med.generic_name,
+                'form': med.form,
+                'manufacturer': med.manufacturer.name if med.manufacturer else '',
+                'image_url': med.get_display_image_url,
+                'url': f'/medicines/{med.slug}/',
+                'category': med.category.name if med.category else '',
+            })
 
-    conds_data = []
-    for cond in conditions_qs[:3]:
-        conds_data.append({
-            'name': cond.name,
-            'url': f'/health-categories/{cond.category.slug}/{cond.slug}/' if cond.category else f'/search/?q={quote(cond.name)}',
-            'category_name': cond.category.name if cond.category else '',
-        })
+        cats_data = []
+        for cat in categories_qs[:3]:
+            cats_data.append({
+                'name': cat.name,
+                'url': f'/health-categories/{cat.slug}/',
+                'item_count': cat.item_count,
+            })
 
-    resp = JsonResponse({
-        'query': query,
-        'medicines': meds_data,
-        'categories': cats_data,
-        'conditions': conds_data,
-        'has_symptom_expansion': meta.get('has_symptom_expansion', False),
-    })
+        conds_data = []
+        for cond in conditions_qs[:3]:
+            conds_data.append({
+                'name': cond.name,
+                'url': f'/health-categories/{cond.category.slug}/{cond.slug}/' if cond.category else f'/search/?q={quote(cond.name)}',
+                'category_name': cond.category.name if cond.category else '',
+            })
+
+        payload = {
+            'query': query,
+            'medicines': meds_data,
+            'categories': cats_data,
+            'conditions': conds_data,
+            'has_symptom_expansion': meta.get('has_symptom_expansion', False),
+        }
+        cache.set(cache_key, payload, 300)
+
+    resp = JsonResponse(payload)
     resp['X-RateLimit-Remaining'] = str(remaining)
+    resp['Cache-Control'] = 'public, max-age=120, stale-while-revalidate=300'
     return resp
 
 def about(request):
-    return render(request, 'about.html', {
+    resp = render(request, 'about.html', {
         **build_static_seo('about'),
         'json_ld_list': [
             build_breadcrumb_json_ld([('Home', '/'), ('About Us', '/about/')]),
             build_local_business_json_ld(),
         ],
     })
+    return _cache_public_response(request, resp, seconds=120)
 
 def quality_standards(request):
     all_categories = get_categories_with_counts()
-    return render(request, 'quality_standards.html', {
+    resp = render(request, 'quality_standards.html', {
         'all_categories': all_categories,
         'nav_active': 'quality_standards',
         'json_ld_list': [
@@ -602,6 +657,7 @@ def quality_standards(request):
         ],
         **build_static_seo('quality_standards'),
     })
+    return _cache_public_response(request, resp, seconds=120)
 
 def _process_contact_inquiry(request, template_name, base_context, redirect_url):
     """Shared in-memory inquiry handler for both /contact/ and product detail pages."""
@@ -671,22 +727,23 @@ def contact(request):
     return render(request, 'contact.html', {'contact_ts': generate_contact_form_token(), **static_seo})
 
 def faq(request):
-    return render(request, 'faq.html', {
+    resp = render(request, 'faq.html', {
         **build_static_seo('faq'),
         'json_ld_list': [
             build_breadcrumb_json_ld([('Home', '/'), ('FAQ', '/faq/')]),
             build_faq_json_ld(SITE_EXPORT_FAQS),
         ],
     })
+    return _cache_public_response(request, resp, seconds=120)
 
 def disclaimer(request):
-    return render(request, 'disclaimer.html', build_static_seo('disclaimer'))
+    return _cache_public_response(request, render(request, 'disclaimer.html', build_static_seo('disclaimer')), seconds=120)
 
 def privacy_policy(request):
-    return render(request, 'privacy_policy.html', build_static_seo('privacy_policy'))
+    return _cache_public_response(request, render(request, 'privacy_policy.html', build_static_seo('privacy_policy')), seconds=120)
 
 def terms_conditions(request):
-    return render(request, 'terms_conditions.html', build_static_seo('terms_conditions'))
+    return _cache_public_response(request, render(request, 'terms_conditions.html', build_static_seo('terms_conditions')), seconds=120)
 
 
 def region_detail(request, slug):
@@ -699,7 +756,7 @@ def region_detail(request, slug):
             (region.region_name, f'/export/{region.slug}/'),
         ]),
     ]
-    return render(request, 'export/region_detail.html', {
+    resp = render(request, 'export/region_detail.html', {
         'region': region,
         'categories': categories,
         'seo_title': region.title if len(region.title) <= 60 else fit_title(region.region_name),
@@ -707,6 +764,7 @@ def region_detail(request, slug):
         'seo_og_type': 'website',
         'json_ld_list': json_ld_list,
     })
+    return _cache_public_response(request, resp, seconds=120)
 
 
 @require_GET

@@ -323,7 +323,7 @@ def extract_search_tokens(raw_query):
 
     return core_tokens, list(expanded_terms)
 
-def execute_smart_search(raw_query):
+def execute_smart_search(raw_query, for_autocomplete=False):
     """
     Executes a high-relevance multi-tiered search across Medicine catalog.
     Returns: (medicines_queryset, matched_categories_queryset, matched_conditions_queryset, meta_info)
@@ -334,10 +334,19 @@ def execute_smart_search(raw_query):
     core_tokens, expanded_keywords = extract_search_tokens(raw_query)
     clean_query = normalize_text(raw_query)
 
-    # Base Queryset with prefetching
-    base_qs = Medicine.objects.filter(is_active=True).select_related(
-        'manufacturer', 'category'
-    ).prefetch_related('category_image_assets', 'images', 'categories', 'conditions')
+    # Base Queryset: lean columns & prefetches for fast autocomplete vs full search listing
+    if for_autocomplete:
+        base_qs = Medicine.objects.filter(is_active=True).select_related(
+            'manufacturer', 'category'
+        ).prefetch_related('category_image_assets', 'images').only(
+            'id', 'name', 'slug', 'generic_name', 'form',
+            'manufacturer__id', 'manufacturer__name',
+            'category__id', 'category__name',
+        )
+    else:
+        base_qs = Medicine.objects.filter(is_active=True).select_related(
+            'manufacturer', 'category'
+        ).prefetch_related('category_image_assets', 'images', 'categories', 'conditions')
 
     # Tier 1: Direct Exact / Substring match in medicine name, generic name, brand name
     tier1_q = (
@@ -370,25 +379,36 @@ def execute_smart_search(raw_query):
             Q(category__name__icontains=term)
         )
 
-    # Tier 4: Broad overview/description match
-    tier4_q = Q()
-    for token in core_tokens:
-        tier4_q |= (
-            Q(overview__icontains=token) |
-            Q(description__icontains=token) |
-            Q(how_it_works__icontains=token)
-        )
+    if for_autocomplete:
+        combined_filter = tier1_q | tier2_q | tier3_q
+        whens = [
+            When(tier1_q, then=Value(100)),
+            When(tier2_q, then=Value(80)),
+            When(tier3_q, then=Value(50)),
+        ]
+    else:
+        # Tier 4: Broad overview/description match (full search results page only)
+        tier4_q = Q()
+        for token in core_tokens:
+            tier4_q |= (
+                Q(overview__icontains=token) |
+                Q(description__icontains=token) |
+                Q(how_it_works__icontains=token)
+            )
+        combined_filter = tier1_q | tier2_q | tier3_q | tier4_q
+        whens = [
+            When(tier1_q, then=Value(100)),
+            When(tier2_q, then=Value(80)),
+            When(tier3_q, then=Value(50)),
+            When(tier4_q, then=Value(20)),
+        ]
 
-    combined_filter = tier1_q | tier2_q | tier3_q | tier4_q
     matched_medicines = base_qs.filter(combined_filter).distinct()
 
     # Annotate relevance score for optimal sorting (100 -> 80 -> 50 -> 20)
     scored_medicines = matched_medicines.annotate(
         relevance_score=Case(
-            When(tier1_q, then=Value(100)),
-            When(tier2_q, then=Value(80)),
-            When(tier3_q, then=Value(50)),
-            When(tier4_q, then=Value(20)),
+            *whens,
             default=Value(10),
             output_field=IntegerField()
         )

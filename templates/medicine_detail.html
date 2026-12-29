@@ -430,7 +430,7 @@
         {% for rel in related_medicines %}
         <div class="card p-2.5 sm:p-4 flex flex-col hover:shadow-card-hover transition-all border border-[#D9E7F5] rounded-2xl bg-white h-full group hover:border-primary/40">
             <div class="aspect-square w-full flex-shrink-0 bg-[#F8FBFF] flex items-center justify-center rounded-xl mb-2.5 sm:mb-3 p-2 overflow-hidden border border-[#D9E7F5] group-hover:bg-white transition-colors">
-                <img src="{{ rel.get_display_image_url }}" alt="{{ rel.name }}{% if rel.form %} ({{ rel.form }}){% endif %}" class="w-full h-full object-contain transition-transform group-hover:scale-105" loading="lazy" width="300" height="300">
+                <img src="{{ rel.get_display_image_url }}" alt="{{ rel.name }}{% if rel.form %} ({{ rel.form }}){% endif %}" class="w-full h-full object-contain transition-transform group-hover:scale-105" loading="lazy" decoding="async" width="300" height="300">
             </div>
             <h3 class="font-bold text-[#14233B] text-xs sm:text-sm md:text-base mb-1.5 text-truncate-2 min-h-[2.25rem] sm:min-h-[2.65rem] md:min-h-[2.85rem] leading-snug group-hover:text-primary transition-colors" title="{{ rel.name }}">{{ rel.name }}</h3>
             <div class="text-[11px] sm:text-xs font-bold text-primary mb-2 bg-[#E7F1FC] border border-[#D9E7F5] px-2 sm:px-2.5 py-0.5 rounded-full inline-block max-w-full w-max truncate self-start">{{ rel.form|default:"Medicine" }}</div>
