@@ -30,9 +30,9 @@
 </div>
 
 <!-- Main Top Section: Image & Key Facts -->
-<div class="flex flex-col lg:flex-row gap-8 mb-8">
+<div class="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:gap-8 mb-8 lg:items-start">
     <!-- Left: Image Box -->
-    <div class="w-full lg:w-1/3 flex-shrink-0">
+    <div class="order-1 lg:order-none w-full lg:col-span-4">
         <!-- Main Image Container -->
         <div class="card p-6 flex flex-col items-center justify-center min-h-[300px] md:min-h-[340px] relative group bg-white border border-[#D9E7F5] shadow-card rounded-2xl overflow-hidden">
             <img src="{{ medicine.get_display_image_url }}" alt="{{ medicine.name }}{% if medicine.form %} ({{ medicine.form }}){% endif %} - Wholesale Supply by PRC SURGICAL" class="max-h-64 max-w-full object-contain transition-transform duration-300 group-hover:scale-105" loading="eager" fetchpriority="high" width="400" height="400">
@@ -78,7 +78,7 @@
     </div>
 
     <!-- Center: Medicine Information & Highlights -->
-    <div class="w-full lg:w-5/12 flex-grow min-w-0">
+    <div class="order-2 lg:order-none w-full lg:col-span-5 min-w-0">
         <div class="flex flex-wrap items-center gap-2 mb-2.5">
             {% if medicine.category %}
             <a href="{% url 'catalogue:category_detail' medicine.category.slug %}" class="inline-block px-3 py-1 bg-[#E7F1FC] text-primary rounded-lg text-xs font-bold hover:bg-primary hover:text-white transition-colors border border-[#D9E7F5]">
@@ -107,7 +107,7 @@
         <p class="text-sm sm:text-base font-semibold text-[#52627A] mb-4"><span class="text-[#71839B] font-normal">Generic:</span> {{ medicine.generic_name|default:medicine.composition }}</p>
 
         <!-- Quick Summary Table -->
-        <div class="bg-white border border-[#D9E7F5] rounded-2xl p-5 mb-6 text-sm shadow-card">
+        <div class="bg-white border border-[#D9E7F5] rounded-2xl p-5 mb-0 text-sm shadow-card">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-3.5 gap-x-5">
                 <div>
                     <span class="text-xs text-[#71839B] font-bold block uppercase tracking-wider mb-0.5">Active Ingredient</span>
@@ -144,23 +144,13 @@
             </div>
         </div>
 
-        <!-- Quick Action: Direct Product Inquiry CTA -->
-        <div class="flex flex-wrap items-center gap-3">
-            <a href="#product-inquiry-section" id="productInquireNowBtn" data-product-name="{{ medicine.name }}" class="btn-primary w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm sm:text-base shadow-sm hover:shadow inline-flex items-center justify-center gap-2 transition-all">
-                <i class="fas fa-paper-plane text-xs sm:text-sm"></i>
-                <span>Inquire Now</span>
-            </a>
-            <span class="text-xs sm:text-sm text-[#52627A] font-medium">
-                Get wholesale pricing, batch COA &amp; MOQ for <strong class="text-[#14233B]">{{ medicine.name }}</strong>
-            </span>
-        </div>
     </div>
 
-    <!-- Right Sidebar: Category & Sharing -->
-    <div class="w-full lg:w-1/4 flex-shrink-0 flex flex-col gap-5">
+    <!-- Right Sidebar: Category, Sharing, Verified Badge & Desktop Inquire CTA (Mobile keeps CTA right after details) -->
+    <div class="contents lg:col-span-3 lg:flex lg:flex-col lg:gap-5">
         <!-- Related Category Card -->
         {% if medicine.category %}
-        <div class="card p-4 border border-[#D9E7F5] rounded-xl bg-white shadow-card">
+        <div class="order-4 lg:order-1 card p-4 border border-[#D9E7F5] rounded-xl bg-white shadow-card">
             <h2 class="text-xs font-extrabold text-[#52627A] uppercase tracking-wider mb-2">Therapeutic Category</h2>
             <a href="{% url 'catalogue:category_detail' medicine.category.slug %}" class="flex items-center justify-between p-3 rounded-xl bg-[#F8FBFF] hover:bg-[#E7F1FC] border border-[#D9E7F5] transition-colors">
                 <div class="flex items-center">
@@ -175,7 +165,7 @@
         {% endif %}
 
         <!-- Share & Save -->
-        <div class="card p-4 border border-[#D9E7F5] rounded-xl bg-white shadow-card">
+        <div class="order-5 lg:order-2 card p-4 border border-[#D9E7F5] rounded-xl bg-white shadow-card">
             <h2 class="font-extrabold text-xs uppercase text-[#52627A] tracking-wider mb-2.5">Share Drug Information</h2>
             <div class="flex items-center gap-2">
                 <a href="https://api.whatsapp.com/send?text=Check out drug information for {{ medicine.name }}: {{ request.build_absolute_uri }}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-xl border border-[#D9E7F5] flex items-center justify-center text-green-600 hover:bg-[#E7F1FC] transition-colors shadow-2xs" title="Share via WhatsApp" aria-label="Share via WhatsApp">
@@ -188,7 +178,7 @@
         </div>
 
         <!-- Verified Source Metadata Badge -->
-        <div class="p-3.5 bg-[#EAF5FF] rounded-xl border border-[#D9E7F5] flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm text-[#14233B]">
+        <div class="order-6 lg:order-3 p-3.5 bg-[#EAF5FF] rounded-xl border border-[#D9E7F5] flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm text-[#14233B]">
             <div class="flex items-center min-w-0">
                 <i class="fas fa-shield-halved text-primary text-xl mr-3 flex-shrink-0"></i>
                 <div class="min-w-0">
@@ -201,6 +191,17 @@
                 Verified: {{ medicine.last_verified_at|date:"M Y" }}
             </span>
             {% endif %}
+        </div>
+
+        <!-- Quick Action: Direct Product Inquiry CTA -->
+        <div class="order-3 lg:order-4 w-full flex flex-wrap items-center gap-3 lg:flex-col lg:items-stretch lg:gap-2">
+            <a href="#product-inquiry-section" id="productInquireNowBtn" data-product-name="{{ medicine.name }}" class="btn-primary w-full sm:w-auto lg:w-full px-6 py-3 rounded-xl font-bold text-sm sm:text-base shadow-sm hover:shadow inline-flex items-center justify-center gap-2 transition-all">
+                <i class="fas fa-paper-plane text-xs sm:text-sm"></i>
+                <span>Inquire Now</span>
+            </a>
+            <span class="text-xs sm:text-sm lg:text-xs text-[#52627A] font-medium lg:text-center lg:leading-relaxed lg:px-1">
+                Get wholesale pricing, batch COA &amp; MOQ for <strong class="text-[#14233B]">{{ medicine.name }}</strong>
+            </span>
         </div>
     </div>
 </div>
