@@ -1,0 +1,81 @@
+<div class="card p-6 sm:p-8 shadow-card border border-[#D9E7F5] bg-white rounded-2xl">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#14233B] flex items-center gap-2">
+            <i class="fas fa-file-invoice text-primary text-xl"></i> {{ heading_title|default:"Send Inquiry / Request B2B Quote" }}
+        </h2>
+        {% if selected_medicine %}
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF5FF] border border-[#D9E7F5] text-primary text-xs font-bold w-fit max-w-full">
+            <i class="fas fa-capsules text-[11px] flex-shrink-0"></i>
+            <span class="truncate">{{ selected_medicine.name }}</span>
+        </span>
+        {% endif %}
+    </div>
+
+    {% if selected_medicine %}
+    <div class="mb-5 p-3.5 rounded-xl bg-[#F8FBFF] border border-[#D9E7F5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#52627A]">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span><strong class="text-[#14233B]">Product:</strong> {{ selected_medicine.name }}</span>
+            {% if selected_medicine.strength %}<span>&bull; <strong class="text-[#14233B]">Spec:</strong> {{ selected_medicine.strength }}</span>{% endif %}
+            {% if selected_medicine.form %}<span>&bull; <strong class="text-[#14233B]">Form:</strong> {{ selected_medicine.form }}</span>{% endif %}
+            {% if selected_medicine.manufacturer %}<span>&bull; <strong class="text-[#14233B]">Mfg:</strong> {{ selected_medicine.manufacturer.name }}</span>{% endif %}
+        </div>
+        <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">Direct Export Desk</span>
+    </div>
+    {% endif %}
+
+    {% if messages %}
+    <div class="mb-4 space-y-2" role="status" aria-live="polite">
+        {% for message in messages %}
+        <div class="p-3 rounded-xl text-xs sm:text-sm font-semibold {% if message.tags == 'error' %}bg-rose-50 text-rose-800 border border-rose-200{% elif message.tags == 'success' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% else %}bg-blue-50 text-blue-800 border border-blue-200{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form action="{{ form_action }}" method="POST" class="space-y-4 sm:space-y-5">
+        {% csrf_token %}
+        <input type="hidden" name="contact_ts" value="{{ contact_ts|default:'' }}">
+        <div class="hidden" aria-hidden="true">
+            <label for="id_website">Website</label>
+            <input type="text" id="id_website" name="website" value="" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="inquiryNameInput" class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Your Full Name <span class="text-red-500">*</span></label>
+                <input type="text" id="inquiryNameInput" name="name" maxlength="120" value="{{ form_data.name|default:'' }}" required placeholder="e.g. Dr. John Doe / Procurement Manager" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+            </div>
+            <div>
+                <label for="inquiryCompanyInput" class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Company / Organization Name</label>
+                <input type="text" id="inquiryCompanyInput" name="company" maxlength="160" value="{{ form_data.company|default:'' }}" placeholder="e.g. Apex Medical Distributors" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+            </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="inquiryEmailInput" class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Business Email Address <span class="text-red-500">*</span></label>
+                <input type="email" id="inquiryEmailInput" name="email" maxlength="180" value="{{ form_data.email|default:'' }}" required placeholder="procurement@hospital.com" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+            </div>
+            <div>
+                <label for="inquiryPhoneInput" class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Phone / WhatsApp Number <span class="text-red-500">*</span></label>
+                <input type="tel" id="inquiryPhoneInput" name="phone" maxlength="40" value="{{ form_data.phone|default:'' }}" required placeholder="+91 ..." class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+            </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="inquiryCountryInput" class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Country / Destination</label>
+                <input type="text" id="inquiryCountryInput" name="country" maxlength="100" value="{{ form_data.country|default:'' }}" placeholder="e.g. UAE, Kenya, Philippines" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+            </div>
+            <div>
+                <label for="inquiryProductInput" class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Product Name / Molecule <span class="text-red-500">*</span></label>
+                <input type="text" id="inquiryProductInput" name="product" maxlength="180" value="{% if form_data.product %}{{ form_data.product }}{% elif default_product %}{{ default_product }}{% endif %}" required placeholder="e.g. Bulk Retinol Tablets / Paracetamol" class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs placeholder:text-[#71839B]">
+            </div>
+        </div>
+        <div>
+            <label for="inquiryMessageInput" class="block text-xs sm:text-sm font-bold text-[#14233B] mb-1.5">Message &amp; Required Quantity <span class="text-red-500">*</span></label>
+            <textarea id="inquiryMessageInput" name="message" maxlength="3000" rows="4" required placeholder="Specify medicine name, required dosage (mg/ml), estimated batch quantities, and destination port/city..." class="w-full border border-[#D9E7F5] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm font-medium text-[#14233B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-[#F8FBFF] focus:bg-white shadow-2xs leading-relaxed placeholder:text-[#71839B]">{{ form_data.message|default:'' }}</textarea>
+        </div>
+        <button type="submit" class="btn-primary w-full sm:w-auto px-8 py-3.5 text-sm sm:text-base font-bold rounded-xl shadow-sm hover:shadow flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fas fa-paper-plane"></i> {{ submit_label|default:"Submit Formal Inquiry" }}
+        </button>
+    </form>
+</div>

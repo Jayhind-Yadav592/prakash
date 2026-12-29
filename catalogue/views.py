@@ -329,12 +329,24 @@ def medicine_detail(request, slug):
     if faq_pairs:
         json_ld_list.append(build_faq_json_ld(faq_pairs))
 
-    return render(request, 'medicine_detail.html', {
+    base_context = {
         'medicine': medicine,
         'related_medicines': related_medicines,
         'json_ld_list': json_ld_list,
         'seo_noindex': not medicine.is_indexable,
         **build_medicine_seo(medicine),
+    }
+    if request.method == 'POST':
+        return _process_contact_inquiry(
+            request,
+            'medicine_detail.html',
+            base_context,
+            f'/medicines/{medicine.slug}/#product-inquiry-section',
+        )
+
+    return render(request, 'medicine_detail.html', {
+        'contact_ts': generate_contact_form_token(),
+        **base_context,
     })
 
 def category_list(request):
@@ -591,6 +603,56 @@ def quality_standards(request):
         **build_static_seo('quality_standards'),
     })
 
+def _process_contact_inquiry(request, template_name, base_context, redirect_url):
+    """Shared in-memory inquiry handler for both /contact/ and product detail pages."""
+    client_ip = get_client_ip(request)
+    allowed, _, retry_after = check_rate_limit('contact_submit', client_ip, limit=5, window_seconds=900)
+    if not allowed:
+        log_security_event(request, 'CONTACT_RATE_LIMIT', severity='WARNING', details='Contact form rate limit exceeded')
+        messages.error(request, f'Too many inquiry submissions. Please wait {max(1, retry_after // 60)} minute(s) or contact us via email/WhatsApp.')
+        return render(request, template_name, {'contact_ts': generate_contact_form_token(), **base_context}, status=429)
+
+    is_spam, _ = check_contact_spam_submission(request.POST)
+    if is_spam:
+        messages.error(request, 'Your inquiry could not be verified. Please wait a moment and resubmit without extra links.')
+        return render(request, template_name, {'contact_ts': generate_contact_form_token(), **base_context}, status=400)
+
+    errors, cleaned = validate_contact_payload(request.POST)
+    if errors:
+        for err in errors:
+            messages.error(request, err)
+        return render(request, template_name, {'form_data': cleaned, 'contact_ts': generate_contact_form_token(), **base_context}, status=400)
+
+    delivery = dispatch_contact_inquiry_notifications(cleaned)
+    email_sent = delivery['email_sent']
+    whatsapp_sent = delivery['whatsapp_sent']
+
+    if email_sent and whatsapp_sent:
+        messages.success(
+            request,
+            'Thank you. Your wholesale inquiry has been sent to our export team via Email and WhatsApp. Our desk will respond shortly.'
+        )
+        return redirect(redirect_url)
+    if email_sent:
+        messages.success(
+            request,
+            'Thank you. Your wholesale inquiry has been sent to our export team via Email. Our desk will respond shortly.'
+        )
+        return redirect(redirect_url)
+    if whatsapp_sent:
+        messages.success(
+            request,
+            'Thank you. Your wholesale inquiry has been sent to our export team via WhatsApp. Our desk will respond shortly.'
+        )
+        return redirect(redirect_url)
+
+    messages.error(
+        request,
+        'We are temporarily unable to dispatch automated inquiry alerts. Please contact our export desk directly at info@prcsurgical.com or +91 95293 97379.'
+    )
+    return render(request, template_name, {'form_data': cleaned, 'contact_ts': generate_contact_form_token(), **base_context}, status=503)
+
+
 def contact(request):
     static_seo = {
         **build_static_seo('contact'),
@@ -600,52 +662,12 @@ def contact(request):
         ],
     }
     if request.method == 'POST':
-        client_ip = get_client_ip(request)
-        allowed, _, retry_after = check_rate_limit('contact_submit', client_ip, limit=5, window_seconds=900)
-        if not allowed:
-            log_security_event(request, 'CONTACT_RATE_LIMIT', severity='WARNING', details='Contact form rate limit exceeded')
-            messages.error(request, f'Too many inquiry submissions. Please wait {max(1, retry_after // 60)} minute(s) or contact us via email/WhatsApp.')
-            return render(request, 'contact.html', {'contact_ts': generate_contact_form_token(), **static_seo}, status=429)
-
-        is_spam, _ = check_contact_spam_submission(request.POST)
-        if is_spam:
-            messages.error(request, 'Your inquiry could not be verified. Please wait a moment and resubmit without extra links.')
-            return render(request, 'contact.html', {'contact_ts': generate_contact_form_token(), **static_seo}, status=400)
-
-        errors, cleaned = validate_contact_payload(request.POST)
-        if errors:
-            for err in errors:
-                messages.error(request, err)
-            return render(request, 'contact.html', {'form_data': cleaned, 'contact_ts': generate_contact_form_token(), **static_seo}, status=400)
-
-        delivery = dispatch_contact_inquiry_notifications(cleaned)
-        email_sent = delivery['email_sent']
-        whatsapp_sent = delivery['whatsapp_sent']
-
-        if email_sent and whatsapp_sent:
-            messages.success(
-                request,
-                'Thank you. Your wholesale inquiry has been sent to our export team via Email and WhatsApp. Our desk will respond shortly.'
-            )
-            return redirect('catalogue:contact')
-        if email_sent:
-            messages.success(
-                request,
-                'Thank you. Your wholesale inquiry has been sent to our export team via Email. Our desk will respond shortly.'
-            )
-            return redirect('catalogue:contact')
-        if whatsapp_sent:
-            messages.success(
-                request,
-                'Thank you. Your wholesale inquiry has been sent to our export team via WhatsApp. Our desk will respond shortly.'
-            )
-            return redirect('catalogue:contact')
-
-        messages.error(
+        return _process_contact_inquiry(
             request,
-            'We are temporarily unable to dispatch automated inquiry alerts. Please contact our export desk directly at info@prcsurgical.com or +91 95293 97379.'
+            'contact.html',
+            static_seo,
+            'catalogue:contact',
         )
-        return render(request, 'contact.html', {'form_data': cleaned, 'contact_ts': generate_contact_form_token(), **static_seo}, status=503)
     return render(request, 'contact.html', {'contact_ts': generate_contact_form_token(), **static_seo})
 
 def faq(request):

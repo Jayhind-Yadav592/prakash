@@ -144,20 +144,15 @@
             </div>
         </div>
 
-        <!-- Verified Source Metadata Badge -->
-        <div class="p-3.5 bg-[#EAF5FF] rounded-xl border border-[#D9E7F5] flex items-center justify-between text-xs sm:text-sm text-[#14233B]">
-            <div class="flex items-center">
-                <i class="fas fa-shield-halved text-primary text-xl mr-3 flex-shrink-0"></i>
-                <div>
-                    <strong class="font-bold text-[#14233B]">Verified Drug Information</strong>
-                    <span class="block text-[#52627A] text-xs mt-0.5 font-medium">Source: <a href="{{ medicine.source_url }}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline font-bold">{{ medicine.source_name }}</a></span>
-                </div>
-            </div>
-            {% if medicine.last_verified_at %}
-            <span class="text-xs text-[#52627A] font-bold bg-white px-2.5 py-1 rounded-lg border border-[#D9E7F5]">
-                Verified: {{ medicine.last_verified_at|date:"M Y" }}
+        <!-- Quick Action: Direct Product Inquiry CTA -->
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="#product-inquiry-section" id="productInquireNowBtn" data-product-name="{{ medicine.name }}" class="btn-primary w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm sm:text-base shadow-sm hover:shadow inline-flex items-center justify-center gap-2 transition-all">
+                <i class="fas fa-paper-plane text-xs sm:text-sm"></i>
+                <span>Inquire Now</span>
+            </a>
+            <span class="text-xs sm:text-sm text-[#52627A] font-medium">
+                Get wholesale pricing, batch COA &amp; MOQ for <strong class="text-[#14233B]">{{ medicine.name }}</strong>
             </span>
-            {% endif %}
         </div>
     </div>
 
@@ -190,6 +185,22 @@
                     <i class="fas fa-link text-sm"></i>
                 </button>
             </div>
+        </div>
+
+        <!-- Verified Source Metadata Badge -->
+        <div class="p-3.5 bg-[#EAF5FF] rounded-xl border border-[#D9E7F5] flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm text-[#14233B]">
+            <div class="flex items-center min-w-0">
+                <i class="fas fa-shield-halved text-primary text-xl mr-3 flex-shrink-0"></i>
+                <div class="min-w-0">
+                    <strong class="font-bold text-[#14233B]">Verified Drug Information</strong>
+                    <span class="block text-[#52627A] text-xs mt-0.5 font-medium">Source: <a href="{{ medicine.source_url }}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline font-bold">{{ medicine.source_name }}</a></span>
+                </div>
+            </div>
+            {% if medicine.last_verified_at %}
+            <span class="text-xs text-[#52627A] font-bold bg-white px-2.5 py-1 rounded-lg border border-[#D9E7F5] whitespace-nowrap">
+                Verified: {{ medicine.last_verified_at|date:"M Y" }}
+            </span>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -393,6 +404,14 @@
     </div>
 </div>
 
+<!-- Product-Specific Direct Inquiry Section -->
+<section id="product-inquiry-section" class="scroll-mt-24 mb-12" aria-label="Product B2B Inquiry Form">
+    {% url 'catalogue:medicine_detail' medicine.slug as product_detail_url %}
+    {% with product_action=product_detail_url|add:"#product-inquiry-section" %}
+        {% include 'partials/inquiry_form.html' with form_action=product_action heading_title="Inquire About This Product" submit_label="Submit Inquiry" default_product=medicine.name selected_medicine=medicine %}
+    {% endwith %}
+</section>
+
 <!-- Related Medicines Section -->
 {% if related_medicines %}
 <div class="mb-12">
@@ -426,7 +445,7 @@
 
 <script>
 // Interactive Monograph Tab Switching Function
-function switchMonographTab(tabKey) {
+function switchMonographTab(tabKey, updateHash = true) {
     const validTabs = ['overview', 'mechanism', 'dosage', 'side-effects', 'faqs'];
     if (!validTabs.includes(tabKey)) {
         tabKey = 'overview';
@@ -457,7 +476,7 @@ function switchMonographTab(tabKey) {
     });
 
     // Sync URL hash smoothly without jump
-    if (history.replaceState) {
+    if (updateHash && history.replaceState) {
         history.replaceState(null, null, '#' + tabKey + '-section');
     }
 }
@@ -465,7 +484,15 @@ function switchMonographTab(tabKey) {
 // Auto-activate tab from URL hash on load
 document.addEventListener('DOMContentLoaded', function() {
     const hash = window.location.hash.toLowerCase();
-    if (hash.includes('mechanism') || hash.includes('work')) {
+    const inquirySection = document.getElementById('product-inquiry-section');
+    if (hash.includes('product-inquiry-section')) {
+        switchMonographTab('overview', false);
+        if (inquirySection) {
+            setTimeout(() => {
+                inquirySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 80);
+        }
+    } else if (hash.includes('mechanism') || hash.includes('work')) {
         switchMonographTab('mechanism');
     } else if (hash.includes('dosage') || hash.includes('admin')) {
         switchMonographTab('dosage');
@@ -475,6 +502,30 @@ document.addEventListener('DOMContentLoaded', function() {
         switchMonographTab('faqs');
     } else {
         switchMonographTab('overview');
+    }
+
+    // Wire "Inquire Now" CTA button -> scroll to form, pre-fill product, focus buyer name
+    const inquireBtn = document.getElementById('productInquireNowBtn');
+    const productInput = document.getElementById('inquiryProductInput');
+    const nameInput = document.getElementById('inquiryNameInput');
+
+    if (inquireBtn && inquirySection) {
+        inquireBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const productName = inquireBtn.getAttribute('data-product-name');
+            if (productInput && productName) {
+                productInput.value = productName;
+            }
+            inquirySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (history.replaceState) {
+                history.replaceState(null, null, '#product-inquiry-section');
+            }
+            if (nameInput) {
+                setTimeout(() => {
+                    nameInput.focus({ preventScroll: true });
+                }, 400);
+            }
+        });
     }
 });
 </script>

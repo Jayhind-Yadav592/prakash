@@ -10,7 +10,7 @@ from django.test import Client, TestCase, override_settings
 
 import catalogue.models as catalogue_models
 import catalogue.notifications as notifications
-from catalogue.models import SecurityAuditLog
+from catalogue.models import HealthCategory, Manufacturer, Medicine, SecurityAuditLog
 from catalogue.security_utils import CONTACT_FORM_TS_SALT
 
 
@@ -371,3 +371,92 @@ class ContactNotificationsTestSuite(TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(mock_smtp_send.call_count, 1)
         self.assertEqual(SecurityAuditLog.objects.count(), 0)
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        INQUIRY_RECIPIENT_EMAIL='info@prcsurgical.com',
+        DEFAULT_FROM_EMAIL='no-reply@prcsurgical.com',
+        META_WHATSAPP_ENABLED=True,
+        META_WHATSAPP_API_VERSION='v21.0',
+        META_WHATSAPP_PHONE_NUMBER_ID='123456789012345',
+        META_WHATSAPP_ACCESS_TOKEN='EAAG-mock-secret-token-xyz',
+        META_WHATSAPP_RECIPIENT_NUMBER='+91 95293 97379',
+        META_WHATSAPP_TEMPLATE_NAME='prc_new_buyer_inquiry',
+        META_WHATSAPP_TEMPLATE_LANGUAGE='en_US',
+    )
+    @patch('catalogue.notifications.urllib.request.urlopen')
+    def test_product_detail_inquire_now_prefill_and_same_page_submit(self, mock_urlopen):
+        mock_urlopen.return_value = _FakeHttpResponse(
+            status=200,
+            body={'messaging_product': 'whatsapp', 'messages': [{'id': 'wamid.prod01'}]},
+        )
+        mfg = Manufacturer.objects.create(name='PRC Surgical Devices')
+        cat = HealthCategory.objects.create(name='Orthopedic Products', slug='orthopedic-products')
+        med = Medicine.objects.create(
+            name='Adjustable Orthopedic Cervical Collar',
+            slug='adjustable-cervical-collar',
+            generic_name='Semi-Rigid Anatomical Neck Immobilizer',
+            form='Neck Collar (External Support)',
+            strength='Multi-Height Adjustable',
+            manufacturer=mfg,
+            category=cat,
+            is_active=True,
+        )
+        product_url = f'/medicines/{med.slug}/'
+
+        # 1. GET renders Inquire Now button, embedded form section, pre-filled product name, and Submit Inquiry button
+        get_resp = self.client.get(product_url)
+        self.assertEqual(get_resp.status_code, 200)
+        html = get_resp.content.decode('utf-8')
+        self.assertIn('id="productInquireNowBtn"', html)
+        self.assertIn('Inquire Now', html)
+        self.assertIn('id="product-inquiry-section"', html)
+        self.assertIn('Submit Inquiry', html)
+        self.assertIn('value="Adjustable Orthopedic Cervical Collar"', html)
+        self.assertIn(f'action="{product_url}#product-inquiry-section"', html)
+
+        # 2. Enforce CSRF on product detail inquiry POST
+        csrf_res = self.csrf_client.post(product_url, {'name': 'Buyer'})
+        self.assertEqual(csrf_res.status_code, 403)
+
+        # 3. Valid POST with minimal buyer fields (Name, Email, WhatsApp, pre-filled Product, Message) dispatches both alerts
+        valid_ts = signing.dumps({'ts': round(time.time(), 3) - 5}, salt=CONTACT_FORM_TS_SALT)
+        post_resp = self.client.post(product_url, {
+            'name': 'Rahul Sharma',
+            'email': 'rahul@cityhospital.org',
+            'phone': '+91 98200 11223',
+            'product': med.name,
+            'message': 'Please share wholesale quotation for 500 units.',
+            'contact_ts': valid_ts,
+            'website': '',
+        })
+        self.assertEqual(post_resp.status_code, 302)
+        self.assertTrue(post_resp['Location'].endswith(f'{product_url}#product-inquiry-section'))
+
+        self.assertEqual(len(mail.outbox), 1)
+        sent_email = mail.outbox[0]
+        self.assertIn('Adjustable Orthopedic Cervical Collar', sent_email.subject)
+        self.assertEqual(sent_email.reply_to, ['rahul@cityhospital.org'])
+
+        self.assertEqual(mock_urlopen.call_count, 1)
+        wa_body = json.loads(mock_urlopen.call_args[0][0].data.decode('utf-8'))
+        wa_params = [p['text'] for p in wa_body['template']['components'][0]['parameters']]
+        self.assertTrue(any('Adjustable Orthopedic Cervical Collar' in p for p in wa_params))
+
+        # 4. Zero buyer inquiry data persisted in DB
+        self.assertEqual(SecurityAuditLog.objects.filter(event_type='CONTACT_INQUIRY_SUBMITTED').count(), 0)
+
+        # 5. Invalid POST stays on the same product page with status 400 and preserves input
+        bad_ts = signing.dumps({'ts': round(time.time(), 3) - 5}, salt=CONTACT_FORM_TS_SALT)
+        bad_resp = self.client.post(product_url, {
+            'name': 'Rahul Sharma',
+            'email': 'invalid-email',
+            'phone': '+91 98200 11223',
+            'product': med.name,
+            'message': 'Need pricing.',
+            'contact_ts': bad_ts,
+            'website': '',
+        })
+        self.assertEqual(bad_resp.status_code, 400)
+        self.assertIn('Adjustable Orthopedic Cervical Collar', bad_resp.content.decode('utf-8'))
+        self.assertEqual(len(mail.outbox), 1)
