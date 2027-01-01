@@ -12,6 +12,7 @@ urlpatterns = [
     path('health-categories/<slug:category_slug>/<slug:condition_slug>/', views.condition_detail, name='condition_detail'),
     path('search/', views.search, name='search'),
     path('api/search-suggest/', views.search_suggest, name='search_suggest'),
+    path('api/herbal-inquiry/', views.herbal_inquiry_api, name='herbal_inquiry_api'),
     path('api/v1/security/events/', views.security_events_api, name='security_events_api'),
     path('about/', views.about, name='about'),
     path('quality-standards/', views.quality_standards, name='quality_standards'),

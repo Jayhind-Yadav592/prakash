@@ -1,0 +1,9 @@
+# Local & configurable robots.txt for VANMOOL Herbal
+# Uses VITE_SITE_URL when set for production deployment; defaults to local origin.
+
+User-agent: *
+Allow: /herbal
+Disallow: /herbal/tokens
+Disallow: /herbal/404
+
+Sitemap: https://prcsurgical.com/herbal/sitemap.xml

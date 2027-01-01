@@ -32,7 +32,7 @@ jobs:
         run: python manage.py collectstatic --no-input
 
       - name: Run functional, security & SEO test suite
-        run: python manage.py test catalogue.tests catalogue.test_security catalogue.test_seo -v 2
+        run: python manage.py test catalogue.tests catalogue.test_security catalogue.test_seo catalogue.test_contact_notifications -v 2
 
   deploy:
     needs: test

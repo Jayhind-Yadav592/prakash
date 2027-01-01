@@ -555,3 +555,85 @@ class ContactNotificationsTestSuite(TestCase):
         sym_data = json.loads(r_sym.content.decode('utf-8'))
         self.assertTrue(sym_data['has_symptom_expansion'])
         self.assertTrue(any(m['name'] == 'Panadol Extra' for m in sym_data['medicines']))
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        INQUIRY_RECIPIENT_EMAIL='info@prcsurgical.com',
+        DEFAULT_FROM_EMAIL='no-reply@prcsurgical.com',
+        META_WHATSAPP_ENABLED=True,
+        META_WHATSAPP_API_VERSION='v21.0',
+        META_WHATSAPP_PHONE_NUMBER_ID='123456789012345',
+        META_WHATSAPP_ACCESS_TOKEN='EAAG-mock-secret-token-xyz',
+        META_WHATSAPP_RECIPIENT_NUMBER='+91 97303 18707',
+        META_WHATSAPP_TEMPLATE_NAME='prc_new_buyer_inquiry',
+        META_WHATSAPP_TEMPLATE_LANGUAGE='en_US',
+    )
+    @patch('catalogue.notifications.urllib.request.urlopen')
+    def test_herbal_inquiry_api_csrf_email_whatsapp_and_newsletter(self, mock_urlopen):
+        mock_urlopen.return_value = _FakeHttpResponse(
+            status=200,
+            body={'messaging_product': 'whatsapp', 'messages': [{'id': 'wamid.HERBAL1'}]},
+        )
+
+        # 1. GET issues CSRF token + signed timestamp and is strictly non-cacheable
+        tok_resp = self.csrf_client.get('/api/herbal-inquiry/')
+        self.assertEqual(tok_resp.status_code, 200)
+        self.assertIn('no-store', tok_resp.headers.get('Cache-Control', ''))
+        tok_data = json.loads(tok_resp.content.decode('utf-8'))
+        self.assertTrue(tok_data['csrfToken'])
+        self.assertTrue(tok_data['contactTs'])
+
+        # 2. POST without X-CSRFToken is rejected (403)
+        bad_post = self.csrf_client.post(
+            '/api/herbal-inquiry/',
+            data=json.dumps({
+                'name': 'Rohan Verma',
+                'email': 'rohan@herbalbuyer.com',
+                'message': 'Need MOQ for Shilajit Pure Resin',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(bad_post.status_code, 403)
+
+        # 3. Valid POST with CSRF + aged contact_ts sends Email & Meta WhatsApp with [VANMOOL Herbal] tag
+        aged_ts = signing.dumps({'ts': round(time.time() - 10, 3)}, salt=CONTACT_FORM_TS_SALT)
+        ok_post = self.csrf_client.post(
+            '/api/herbal-inquiry/',
+            data=json.dumps({
+                'name': 'Rohan Verma',
+                'email': 'rohan@herbalbuyer.com',
+                'phone': '+91 98200 11223',
+                'product': 'Shilajit Pure Resin',
+                'message': 'Please share wholesale rates for 200 jars of Shilajit Pure Resin.',
+                'website': '',
+                'contact_ts': aged_ts,
+            }),
+            content_type='application/json',
+            HTTP_X_CSRFTOKEN=tok_data['csrfToken'],
+        )
+        self.assertEqual(ok_post.status_code, 200)
+        ok_json = json.loads(ok_post.content.decode('utf-8'))
+        self.assertTrue(ok_json['delivered'])
+        self.assertTrue(ok_json['email_sent'])
+        self.assertTrue(ok_json['whatsapp_sent'])
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('[VANMOOL Herbal] Shilajit Pure Resin', mail.outbox[0].subject)
+        self.assertEqual(mail.outbox[0].reply_to, ['rohan@herbalbuyer.com'])
+
+        # 4. Newsletter mode sends Email notification only without blocking missing phone
+        mail.outbox.clear()
+        nl_post = self.csrf_client.post(
+            '/api/herbal-inquiry/',
+            data=json.dumps({
+                'mode': 'newsletter',
+                'email': 'subscriber@herbalbuyer.com',
+                'website': '',
+                'contact_ts': aged_ts,
+            }),
+            content_type='application/json',
+            HTTP_X_CSRFTOKEN=tok_data['csrfToken'],
+        )
+        self.assertEqual(nl_post.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('Newsletter Subscription', mail.outbox[0].subject)

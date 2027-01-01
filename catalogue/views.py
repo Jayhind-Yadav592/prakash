@@ -1,12 +1,14 @@
+import json
 from urllib.parse import quote
 from django.contrib import messages
 from django.contrib.sitemaps.views import sitemap as django_sitemap
+from django.middleware.csrf import get_token
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse, HttpResponse, HttpResponseForbidden
 from django.core.paginator import Paginator
 from django.db.models import Q, Count
 from django.core.cache import cache
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_http_methods
 from django.templatetags.static import static
 from django.conf import settings
 from .models import Medicine, HealthCategory, HealthCondition, Manufacturer, CategoryImage, RegionLandingPage, get_catalog_cache_version
@@ -28,7 +30,7 @@ from .seo_utils import (
     fit_title,
     get_site_base_url,
 )
-from .notifications import dispatch_contact_inquiry_notifications
+from .notifications import dispatch_contact_inquiry_notifications, send_inquiry_email
 from .security_utils import (
     api_json_error,
     check_contact_spam_submission,
@@ -644,7 +646,8 @@ def quality_standards(request):
 def _process_contact_inquiry(request, template_name, base_context, redirect_url):
     """Shared in-memory inquiry handler for both /contact/ and product detail pages."""
     client_ip = get_client_ip(request)
-    allowed, _, retry_after = check_rate_limit('contact_submit', client_ip, limit=5, window_seconds=900)
+    contact_limit = 50 if settings.DEBUG else 5
+    allowed, _, retry_after = check_rate_limit('contact_submit', client_ip, limit=contact_limit, window_seconds=900)
     if not allowed:
         log_security_event(request, 'CONTACT_RATE_LIMIT', severity='WARNING', details='Contact form rate limit exceeded')
         messages.error(request, f'Too many inquiry submissions. Please wait {max(1, retry_after // 60)} minute(s) or contact us via email/WhatsApp.')
@@ -689,6 +692,138 @@ def _process_contact_inquiry(request, template_name, base_context, redirect_url)
         'We are temporarily unable to dispatch automated inquiry alerts. Please contact our export desk directly at info@prcsurgical.com or +91 95293 97379.'
     )
     return render(request, template_name, {'form_data': cleaned, 'contact_ts': generate_contact_form_token(), **base_context}, status=503)
+
+
+def _no_store_json(payload: dict, status: int = 200) -> JsonResponse:
+    """Return a JSON response that is never cached publicly (safe for CSRF tokens)."""
+    resp = JsonResponse(payload, status=status)
+    resp['Cache-Control'] = 'private, no-store, no-cache, must-revalidate, max-age=0'
+    resp['Pragma'] = 'no-cache'
+    resp['Expires'] = '0'
+    return resp
+
+
+@require_http_methods(['GET', 'POST'])
+def herbal_inquiry_api(request):
+    """
+    Same-origin CSRF-protected API for the VANMOOL Herbal SPA (/herbal/) contact
+    and newsletter forms, reusing PRC SURGICAL's in-memory Email + Meta WhatsApp dispatchers.
+    """
+    if request.method == 'GET':
+        return _no_store_json({
+            'csrfToken': get_token(request),
+            'contactTs': generate_contact_form_token(),
+        })
+
+    client_ip = get_client_ip(request)
+
+    if len(request.body or b'') > 32768:
+        return _no_store_json({'ok': False, 'error': 'Inquiry payload too large.'}, status=400)
+
+    try:
+        raw_data = json.loads((request.body or b'{}').decode('utf-8'))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return _no_store_json({'ok': False, 'error': 'Invalid JSON payload.'}, status=400)
+
+    if not isinstance(raw_data, dict):
+        return _no_store_json({'ok': False, 'error': 'Invalid inquiry payload.'}, status=400)
+
+    mode = str(raw_data.get('mode') or 'inquiry').strip().lower()
+    rate_bucket = 'herbal_newsletter' if mode == 'newsletter' else 'herbal_inquiry'
+    rate_limit_max = 100 if settings.DEBUG else 10
+    allowed, _, retry_after = check_rate_limit(rate_bucket, client_ip, limit=rate_limit_max, window_seconds=900)
+    if not allowed:
+        log_security_event(request, 'CONTACT_RATE_LIMIT', severity='WARNING', details=f'Herbal API rate limit exceeded ({rate_bucket})')
+        return _no_store_json({
+            'ok': False,
+            'error': f'Too many inquiry submissions. Please wait {max(1, retry_after // 60)} minute(s) or contact us via WhatsApp.',
+        }, status=429)
+
+    is_spam, _ = check_contact_spam_submission(raw_data)
+    if is_spam:
+        return _no_store_json({
+            'ok': False,
+            'error': 'Your inquiry could not be verified. Please wait a moment and resubmit without extra links.',
+        }, status=400)
+
+    if mode == 'newsletter':
+        raw_email = str(raw_data.get('email') or '').strip()
+        newsletter_payload = {
+            'name': 'VANMOOL Newsletter Subscriber',
+            'company': 'VANMOOL Herbal',
+            'email': raw_email,
+            'phone': '0000000000',
+            'country': '',
+            'product': '[VANMOOL Herbal] Newsletter Subscription',
+            'message': f'New newsletter subscription from {raw_email} on VANMOOL Herbal (/herbal/).',
+        }
+        errors, cleaned = validate_contact_payload(newsletter_payload)
+        if errors:
+            return _no_store_json({'ok': False, 'error': errors[0]}, status=400)
+
+        cleaned['phone'] = 'Not provided'
+        email_res = send_inquiry_email(cleaned)
+        if email_res['sent']:
+            return _no_store_json({
+                'ok': True,
+                'delivered': True,
+                'email_sent': True,
+                'whatsapp_sent': False,
+            }, status=200)
+        if not email_res['configured']:
+            return _no_store_json({
+                'ok': True,
+                'delivered': False,
+                'email_sent': False,
+                'whatsapp_sent': False,
+            }, status=202)
+        return _no_store_json({
+            'ok': False,
+            'delivered': False,
+            'error': 'Unable to register subscription right now. Please contact info@prcsurgical.com.',
+        }, status=503)
+
+    phone_input = str(raw_data.get('phone') or '').strip()
+    raw_product = str(raw_data.get('product') or '').strip() or 'General Herbal Inquiry'
+    tagged_product = raw_product if raw_product.startswith('[VANMOOL Herbal]') else f'[VANMOOL Herbal] {raw_product}'
+    inquiry_payload = {
+        'name': raw_data.get('name', ''),
+        'company': str(raw_data.get('company') or 'VANMOOL Herbal').strip(),
+        'email': raw_data.get('email', ''),
+        'phone': phone_input if phone_input else '0000000000',
+        'country': raw_data.get('country', ''),
+        'product': tagged_product,
+        'message': raw_data.get('message', ''),
+    }
+    errors, cleaned = validate_contact_payload(inquiry_payload)
+    if errors:
+        return _no_store_json({'ok': False, 'error': errors[0]}, status=400)
+    if not phone_input:
+        cleaned['phone'] = 'Not provided'
+
+    delivery = dispatch_contact_inquiry_notifications(cleaned)
+    delivered = bool(delivery['email_sent'] or delivery['whatsapp_sent'])
+    configured = bool(delivery['email_configured'] or delivery['whatsapp_configured'])
+
+    if delivered:
+        return _no_store_json({
+            'ok': True,
+            'delivered': True,
+            'email_sent': delivery['email_sent'],
+            'whatsapp_sent': delivery['whatsapp_sent'],
+        }, status=200)
+    if not configured:
+        return _no_store_json({
+            'ok': True,
+            'delivered': False,
+            'email_sent': False,
+            'whatsapp_sent': False,
+        }, status=202)
+    return _no_store_json({
+        'ok': False,
+        'delivered': False,
+        'error': 'We are temporarily unable to dispatch automated inquiry alerts. Please contact us via WhatsApp or info@prcsurgical.com.',
+    }, status=503)
 
 
 def contact(request):
