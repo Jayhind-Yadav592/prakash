@@ -364,3 +364,187 @@ class ComprehensiveSEOTestSuite(TestCase):
             m = re.search(r'\b(ISO[\s\-]*13485|ISO[\s\-]*9001|best|guaranteed)\b', txt, re.I)
             self.assertIsNone(m, f'Banned/unverified term {m.group(0) if m else ""} found in {fp}')
             self.assertNotIn('421302', txt, f'Outdated PIN 421302 found in {fp}')
+
+
+@override_settings(**TEST_SETTINGS)
+class Phase4BSeoHubsTestSuite(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = Client(HTTP_HOST='prakash-murex.vercel.app', HTTP_X_FORWARDED_PROTO='https')
+        self.mfg = Manufacturer.objects.create(name='PRC Surgical Devices', slug='prc-surgical-devices')
+        self.cat_ortho, _ = HealthCategory.objects.get_or_create(
+            slug='orthopedic-products',
+            defaults={'name': 'Orthopedic Products'},
+        )
+        self.cat_surg, _ = HealthCategory.objects.get_or_create(
+            slug='surgical-products',
+            defaults={'name': 'Surgical Products'},
+        )
+        self.cat_heart, _ = HealthCategory.objects.get_or_create(
+            slug='heart-health',
+            defaults={'name': 'Heart Health'},
+        )
+
+        from importlib import import_module
+        mig = import_module('catalogue.migrations.0010_add_equipment_consumables_hubs')
+        self.he_slugs = mig.HOSPITAL_EQUIPMENT_SLUGS
+        self.mc_slugs = mig.MEDICAL_CONSUMABLES_SLUGS
+
+        for idx, s in enumerate(self.he_slugs, 1):
+            primary_cat = self.cat_surg if s == 'suction-machines' else self.cat_ortho
+            Medicine.objects.create(
+                name=f'HE Device {idx} ({s})',
+                slug=s,
+                form='Medical Equipment',
+                manufacturer=self.mfg,
+                category=primary_cat,
+                is_active=True,
+                is_indexable=True,
+            )
+
+        for idx, s in enumerate(self.mc_slugs, 1):
+            primary_cat = self.cat_ortho if s in ('pop-bandage', 'fiberglass-casting-material') else self.cat_surg
+            Medicine.objects.create(
+                name=f'MC Supply {idx} ({s})',
+                slug=s,
+                form='Medical Supply',
+                manufacturer=self.mfg,
+                category=primary_cat,
+                is_active=True,
+                is_indexable=True,
+            )
+
+        # Re-run forward migration callable on populated test catalog and ensure caches refresh
+        from django.apps import apps as django_apps
+        mig.add_equipment_consumables_hubs(django_apps, None)
+
+        # Inactive SKU assigned to Hospital Equipment must not increment active count
+        inactive_med = Medicine.objects.create(
+            name='Inactive Walker Unit',
+            slug='inactive-walker-unit',
+            manufacturer=self.mfg,
+            category=self.cat_ortho,
+            is_active=False,
+        )
+        cat_he = HealthCategory.objects.get(slug='hospital-equipment')
+        inactive_med.categories.add(cat_he)
+
+        # Dual-linked product (both primary FK and M2M to Orthopedic Products) must count once
+        dual_med = Medicine.objects.get(slug='hospital-beds')
+        dual_med.categories.add(self.cat_ortho)
+
+        # M2M-only category (Heart Health: 0 primary FK, 2 M2M SKUs) must NOT fall back to 5
+        for i in range(1, 3):
+            hm = Medicine.objects.create(
+                name=f'Cardiac Medicine {i}',
+                slug=f'cardiac-medicine-{i}',
+                manufacturer=self.mfg,
+                category=self.cat_surg,
+                is_active=True,
+            )
+            hm.categories.add(self.cat_heart)
+
+        cache.clear()
+
+    def test_hubs_http_200_exact_counts_and_no_double_counting(self):
+        from catalogue.search_engine import _build_catalog_search_index
+        from catalogue.views import get_categories_with_counts
+
+        cat_he = HealthCategory.objects.get(slug='hospital-equipment')
+        cat_mc = HealthCategory.objects.get(slug='medical-consumables')
+        self.assertEqual(cat_he.item_count, 13)
+        self.assertEqual(cat_mc.item_count, 18)
+        self.assertEqual(self.cat_heart.item_count, 2)
+        self.assertEqual(self.cat_ortho.item_count, 14)
+
+        counted = {c.slug: c.item_count for c in get_categories_with_counts()}
+        self.assertEqual(counted['hospital-equipment'], 13)
+        self.assertEqual(counted['medical-consumables'], 18)
+        self.assertEqual(counted['heart-health'], 2)
+        self.assertEqual(counted['orthopedic-products'], 14)
+        self.assertEqual(counted['surgical-products'], 19)
+
+        search_idx = {c.slug: c.item_count for c in _build_catalog_search_index()['categories']}
+        self.assertEqual(search_idx['hospital-equipment'], 13)
+        self.assertEqual(search_idx['medical-consumables'], 18)
+        self.assertEqual(search_idx['heart-health'], 2)
+
+        for slug, expected in (('hospital-equipment', '13+ Products'), ('medical-consumables', '18+ Products')):
+            resp = self.client.get(f'/health-categories/{slug}/')
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(expected, resp.content.decode('utf-8'))
+
+    def test_migration_is_reversible_and_preserves_primary_fk(self):
+        from importlib import import_module
+        from django.apps import apps as django_apps
+
+        mig = import_module('catalogue.migrations.0010_add_equipment_consumables_hubs')
+        # Clear extra test-only non-migration M2M link before testing full clean rollback
+        Medicine.objects.get(slug='inactive-walker-unit').categories.clear()
+        mig.remove_equipment_consumables_hubs(django_apps, None)
+        self.assertFalse(HealthCategory.objects.filter(slug='hospital-equipment').exists())
+        self.assertFalse(HealthCategory.objects.filter(slug='medical-consumables').exists())
+        self.assertEqual(Medicine.objects.get(slug='hospital-beds').category, self.cat_ortho)
+        self.assertEqual(Medicine.objects.get(slug='surgical-mesh-hernia-mesh').category, self.cat_surg)
+
+        mig.add_equipment_consumables_hubs(django_apps, None)
+        self.assertEqual(HealthCategory.objects.get(slug='hospital-equipment').item_count, 13)
+        self.assertEqual(HealthCategory.objects.get(slug='medical-consumables').item_count, 18)
+
+    def test_seo_metadata_schema_assets_canonicals_and_internal_links(self):
+        hub_slugs = (
+            'hospital-equipment',
+            'medical-consumables',
+            'surgical-products',
+            'orthopedic-products',
+        )
+        seen_titles = set()
+        for slug in hub_slugs:
+            cat = HealthCategory.objects.get(slug=slug)
+            self.assertRegex(
+                cat.get_image_url(),
+                rf'/images/health-categories/{re.escape(slug)}(\.[0-9a-f]+)?\.webp$',
+                f'Expected hashed or unhashed {slug}.webp for {slug}, got {cat.get_image_url()}',
+            )
+            url = f'/health-categories/{slug}/'
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            html = resp.content.decode('utf-8')
+            self.assertEqual(len(re.findall(r'<h1\b', html, re.I)), 1)
+
+            title = unescape(re.search(r'<title>(.*?)</title>', html, re.S).group(1)).strip()
+            self.assertLessEqual(len(title), 60, f'Title exceeds 60 chars: {title}')
+            self.assertNotIn(title, seen_titles)
+            seen_titles.add(title)
+
+            desc = unescape(re.search(r'<meta\s+name="description"\s+content="(.*?)"', html, re.S).group(1)).strip()
+            self.assertTrue(120 <= len(desc) <= 160, f'Bad desc len {len(desc)} on {url}')
+
+            blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+            types = [b['@type'] for b in blocks]
+            self.assertIn('CollectionPage', types)
+            self.assertIn('BreadcrumbList', types)
+            coll = [b for b in blocks if b['@type'] == 'CollectionPage'][0]
+            self.assertEqual(coll['mainEntity']['@type'], 'ItemList')
+            self.assertNotIn('offers', json.dumps(blocks))
+            self.assertNotIn('aggregateRating', json.dumps(blocks))
+
+        # Cross-hub reciprocal links & footer links
+        self.assertIn('/health-categories/medical-consumables/', self.client.get('/health-categories/surgical-products/').content.decode('utf-8'))
+        self.assertIn('/health-categories/surgical-products/', self.client.get('/health-categories/medical-consumables/').content.decode('utf-8'))
+        self.assertIn('/health-categories/hospital-equipment/', self.client.get('/health-categories/orthopedic-products/').content.decode('utf-8'))
+        self.assertIn('/health-categories/orthopedic-products/', self.client.get('/health-categories/hospital-equipment/').content.decode('utf-8'))
+
+        home_html = self.client.get('/').content.decode('utf-8')
+        self.assertIn('/health-categories/hospital-equipment/', home_html)
+        self.assertIn('/health-categories/medical-consumables/', home_html)
+
+        sitemap_xml = self.client.get('/sitemap.xml').content.decode('utf-8')
+        self.assertIn('/health-categories/hospital-equipment/', sitemap_xml)
+        self.assertIn('/health-categories/medical-consumables/', sitemap_xml)
+
+        # Primary canonical URL & primary breadcrumb unchanged; secondary hub pill added
+        med_html = self.client.get('/medicines/surgical-mesh-hernia-mesh/').content.decode('utf-8')
+        self.assertIn('<link rel="canonical" href="https://prakash-murex.vercel.app/medicines/surgical-mesh-hernia-mesh/">', med_html)
+        self.assertIn('Medical Consumables', med_html)
+        self.assertIn('Surgical Products', med_html)

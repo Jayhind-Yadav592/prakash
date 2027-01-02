@@ -11,12 +11,12 @@ from types import SimpleNamespace
 from django.conf import settings
 from django.core.cache import cache
 from .models import (
-    CategoryImage,
     HealthCategory,
     HealthCondition,
     Manufacturer,
     Medicine,
     get_catalog_cache_version,
+    get_distinct_category_medicine_counts,
 )
 
 # Per-worker L1 in-process cache keyed on (catalog_cache_ver, MEDIA_ROOT) for <1ms search execution
@@ -343,17 +343,12 @@ def _build_catalog_search_index():
     """
     # Pre-compute category counts identically to views.get_categories_with_counts()
     categories_raw = list(HealthCategory.objects.all())
-    img_counts = {}
-    med_counts = {}
-    for cid in CategoryImage.objects.filter(is_active=True).exclude(category_id__isnull=True).values_list('category_id', flat=True):
-        img_counts[cid] = img_counts.get(cid, 0) + 1
-    for cid in Medicine.objects.filter(is_active=True).exclude(category_id__isnull=True).values_list('category_id', flat=True):
-        med_counts[cid] = med_counts.get(cid, 0) + 1
+    med_counts = get_distinct_category_medicine_counts()
 
     categories = []
     cat_by_id = {}
     for c in categories_raw:
-        item_count = img_counts.get(c.id) or med_counts.get(c.id) or 5
+        item_count = med_counts.get(c.id, 0)
         rec = SimpleNamespace(
             id=c.id,
             name=c.name,

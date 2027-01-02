@@ -4,7 +4,7 @@ from functools import lru_cache
 from django.conf import settings
 from django.core.cache import cache
 from django.db import models
-from django.db.models.signals import post_delete, post_save
+from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.utils.text import slugify
 
 
@@ -231,6 +231,22 @@ class HealthCategory(models.Model):
                 'badge_bg': 'bg-teal-50 text-teal-700 border-teal-200/60',
                 'icon_bg': 'bg-gradient-to-br from-teal-100 to-emerald-50 text-teal-600 group-hover:from-teal-600 group-hover:to-emerald-600 group-hover:text-white',
             },
+            'hospital-equipment': {
+                'icon': 'fas fa-hospital',
+                'bg_gradient': 'from-teal-600/10 via-cyan-600/15 to-teal-500/5',
+                'text_color': 'text-teal-700',
+                'border_color': 'border-teal-200/80 group-hover:border-teal-600',
+                'badge_bg': 'bg-teal-50 text-teal-800 border-teal-200/70',
+                'icon_bg': 'bg-gradient-to-br from-teal-100 to-cyan-50 text-teal-700 group-hover:from-teal-700 group-hover:to-cyan-700 group-hover:text-white',
+            },
+            'medical-consumables': {
+                'icon': 'fas fa-box-open',
+                'bg_gradient': 'from-sky-500/10 via-teal-500/15 to-blue-500/5',
+                'text_color': 'text-sky-700',
+                'border_color': 'border-sky-200/80 group-hover:border-sky-600',
+                'badge_bg': 'bg-sky-50 text-sky-800 border-sky-200/70',
+                'icon_bg': 'bg-gradient-to-br from-sky-100 to-teal-50 text-sky-700 group-hover:from-sky-700 group-hover:to-teal-700 group-hover:text-white',
+            },
         }
         return themes.get(slug, {
             'icon': 'fas fa-notes-medical',
@@ -253,13 +269,10 @@ class HealthCategory(models.Model):
     def item_count(self):
         if hasattr(self, '_item_count') and self._item_count is not None:
             return self._item_count
-        img_count = self.get_images.count()
-        if img_count > 0:
-            return img_count
-        med_count = self.primary_medicines.filter(is_active=True).count() or self.all_medicines.filter(is_active=True).count()
-        if med_count > 0:
-            return med_count
-        return self.conditions.count() or 5
+        return Medicine.objects.filter(
+            models.Q(category=self) | models.Q(categories=self),
+            is_active=True,
+        ).distinct().count()
 
     def get_image_url(self):
         """Returns the dedicated medical visual image for this category without 404ing on missing files."""
@@ -295,6 +308,8 @@ class HealthCategory(models.Model):
             'eye-care': 'eye-care.webp',
             'orthopedic-products': 'orthopedic-products.webp',
             'surgical-products': 'surgical-products.webp',
+            'hospital-equipment': 'hospital-equipment.webp',
+            'medical-consumables': 'medical-consumables.webp',
         }
         filename = mapping.get(slug, f"{slug}.webp")
         return _category_disk_image_cached(str(settings.BASE_DIR), filename)
@@ -689,6 +704,23 @@ class RegionLandingPage(models.Model):
         return f"{self.region_name} ({status})"
 
 
+def get_distinct_category_medicine_counts() -> dict:
+    """Return {category_id: distinct active medicine count} across primary FK and M2M links."""
+    med_ids_by_cat = {}
+    for cid, mid in (
+        Medicine.objects.filter(is_active=True, category_id__isnull=False)
+        .values_list('category_id', 'id')
+    ):
+        med_ids_by_cat.setdefault(cid, set()).add(mid)
+    for cid, mid in (
+        Medicine.categories.through.objects.filter(medicine__is_active=True)
+        .values_list('healthcategory_id', 'medicine_id')
+    ):
+        med_ids_by_cat.setdefault(cid, set()).add(mid)
+    return {cid: len(mids) for cid, mids in med_ids_by_cat.items()}
+
+
 for _catalog_model in (Manufacturer, HealthCategory, CategoryImage, HealthCondition, Medicine, MedicineImage, RegionLandingPage):
     post_save.connect(bump_catalog_cache, sender=_catalog_model)
     post_delete.connect(bump_catalog_cache, sender=_catalog_model)
+m2m_changed.connect(bump_catalog_cache, sender=Medicine.categories.through)

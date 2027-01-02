@@ -11,7 +11,16 @@ from django.core.cache import cache
 from django.views.decorators.http import require_GET, require_http_methods
 from django.templatetags.static import static
 from django.conf import settings
-from .models import Medicine, HealthCategory, HealthCondition, Manufacturer, CategoryImage, RegionLandingPage, get_catalog_cache_version
+from .models import (
+    CategoryImage,
+    HealthCategory,
+    HealthCondition,
+    Manufacturer,
+    Medicine,
+    RegionLandingPage,
+    get_catalog_cache_version,
+    get_distinct_category_medicine_counts,
+)
 from .search_engine import execute_smart_search, fast_medicine_catalog_filter, get_catalog_search_index
 from .seo_utils import (
     SITE_EXPORT_FAQS,
@@ -44,30 +53,15 @@ from .security_utils import (
 )
 
 def get_categories_with_counts():
-    """Retrieve all categories with pre-computed item counts in a single query, cached for fast response."""
+    """Retrieve all categories with distinct active medicine counts across primary FK and M2M links."""
     cached = cache.get('categories_with_counts')
     if cached is not None:
         return cached
 
     categories = list(HealthCategory.objects.all())
-    # Single batch query to count CategoryImages per category
-    img_counts = dict(
-        CategoryImage.objects.filter(is_active=True)
-        .values('category_id')
-        .annotate(c=Count('id'))
-        .values_list('category_id', 'c')
-    )
-    # Single batch query to count Medicines per primary category
-    med_counts = dict(
-        Medicine.objects.filter(is_active=True)
-        .values('category_id')
-        .annotate(c=Count('id'))
-        .values_list('category_id', 'c')
-    )
-
+    med_counts = get_distinct_category_medicine_counts()
     for cat in categories:
-        count = img_counts.get(cat.id) or med_counts.get(cat.id) or 5
-        cat._item_count = count
+        cat._item_count = med_counts.get(cat.id, 0)
 
     categories.sort(key=lambda c: getattr(c, '_item_count', 0), reverse=True)
     cache.set('categories_with_counts', categories, 600)

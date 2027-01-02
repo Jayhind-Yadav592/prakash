@@ -143,13 +143,21 @@
                         <i class="{{ theme.icon }} text-2xl sm:text-3xl"></i>
                     </div>
                     <div>
-                        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#14233B] tracking-tight">{% if condition %}{{ condition.name }} — {{ category.name }}{% else %}{{ category.name }}{% endif %}</h1>
+                        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#14233B] tracking-tight">{% if condition %}{{ condition.name }} — {{ category.name }}{% else %}{{ seo_h1|default:category.name }}{% endif %}</h1>
                         <span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold border mt-1.5 {{ theme.badge_bg }}">
                             {% if condition %}{{ page_obj.paginator.count }} Products Available{% else %}{{ category.item_count }}+ Products Available{% endif %}
                         </span>
                     </div>
                 </div>
-                <p class="text-[#52627A] text-sm sm:text-base mb-0 leading-relaxed font-normal">Explore verified medicines used in the treatment and management of {% if condition %}{{ condition.name|lower }} ({{ category.name|lower }}){% else %}{{ category.name|lower }}{% endif %}. Information provided is for educational and wholesale ordering purposes.</p>
+                <p class="text-[#52627A] text-sm sm:text-base mb-0 leading-relaxed font-normal">{% if condition %}Explore verified medicines used in the treatment and management of {{ condition.name|lower }} ({{ category.name|lower }}). Information provided is for educational and wholesale ordering purposes.{% elif seo_intro %}{{ seo_intro }}{% else %}Explore verified medicines used in the treatment and management of {{ category.name|lower }}. Information provided is for educational and wholesale ordering purposes.{% endif %}</p>
+                {% if not condition and cross_hub_slug %}
+                <div class="mt-4 pt-3 border-t border-[#D9E7F5]/80 flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-[#52627A]">Related Hub:</span>
+                    <a href="{% url 'catalogue:category_detail' cross_hub_slug %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/90 hover:bg-[#12355B] text-[#12355B] hover:text-white text-xs font-bold border border-[#D9E7F5] shadow-xs transition">
+                        <i class="fas fa-arrow-right text-[11px]"></i> {{ cross_hub_cta|default:cross_hub_name }}
+                    </a>
+                </div>
+                {% endif %}
             </div>
             <div class="absolute right-0 top-0 bottom-0 w-1/3 hidden md:block opacity-40" style="background-image: url('{% static 'branding/category_hero.webp' %}'); background-size: cover; background-position: center; mask-image: linear-gradient(to right, transparent, black); -webkit-mask-image: linear-gradient(to right, transparent, black);">
             </div>

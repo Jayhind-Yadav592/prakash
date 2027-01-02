@@ -85,6 +85,13 @@
                 <i class="fas fa-tag mr-1"></i> {{ medicine.category.name }}
             </a>
             {% endif %}
+            {% for sec_cat in medicine.categories.all %}
+                {% if not medicine.category or sec_cat.id != medicine.category.id %}
+                <a href="{% url 'catalogue:category_detail' sec_cat.slug %}" class="inline-block px-3 py-1 bg-teal-50 text-teal-800 rounded-lg text-xs font-bold hover:bg-teal-700 hover:text-white transition-colors border border-teal-200/80">
+                    <i class="fas fa-layer-group mr-1"></i> {{ sec_cat.name }}
+                </a>
+                {% endif %}
+            {% endfor %}
             {% if medicine.subcategory %}
                 {% if medicine.category %}
                 <a href="{% url 'catalogue:condition_detail' medicine.category.slug medicine.subcategory.slug %}" class="inline-block px-3 py-1 bg-[#EAF5FF] text-primary rounded-lg text-xs font-bold hover:bg-primary hover:text-white transition-colors border border-[#D9E7F5]">

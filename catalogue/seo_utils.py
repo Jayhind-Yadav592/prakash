@@ -238,10 +238,76 @@ def build_medicine_seo(medicine) -> dict:
     }
 
 
+CATEGORY_HUB_OVERRIDES = {
+    'hospital-equipment': {
+        'base_title': 'Hospital Equipment Wholesale Exporter',
+        'page_title': 'Hospital Equipment Exporter',
+        'description': 'Bulk hospital beds, medical air mattresses, wheelchairs, walkers, crutches, CPM & suction machines supplied from India for B2B buyers.',
+        'h1': 'Hospital Equipment & Patient Mobility Supplies for Bulk Export',
+        'intro': 'Browse wholesale hospital beds, alternating air mattresses, CPM machines, suction units, wheelchairs, medical walkers, crutches, and walking canes for international hospital procurement and medical distribution.',
+        'cross_hub_slug': 'orthopedic-products',
+        'cross_hub_name': 'Orthopedic Products',
+        'cross_hub_cta': 'Explore Orthopedic Braces & Trauma Supports',
+    },
+    'medical-consumables': {
+        'base_title': 'Medical Consumables Wholesale Supplier',
+        'page_title': 'Medical Consumables Supplier',
+        'description': 'Bulk sterile latex gloves, ET tubes, airway & breathing circuits, catheters, drainage & urine bags, surgical drapes, and casting supplies.',
+        'h1': 'Bulk Medical Consumables & Hospital Disposables',
+        'intro': 'Browse wholesale sterile surgical latex gloves, SMS surgical drapes, polypropylene hernia mesh, airway tubes, breathing circuits, suction catheters, drainage systems, and orthopedic casting rolls for licensed global buyers.',
+        'cross_hub_slug': 'surgical-products',
+        'cross_hub_name': 'Surgical Products',
+        'cross_hub_cta': 'Explore Surgical Instruments & Sutures',
+    },
+    'surgical-products': {
+        'base_title': 'Surgical Instruments & Sutures Exporter',
+        'page_title': 'Surgical Instruments Exporter',
+        'description': 'Wholesale surgical forceps, scissors, needle holders, scalpels, absorbable & non-absorbable sutures, and skin staplers for global buyers.',
+        'h1': 'Surgical Products, Instruments & Sutures for Global Procurement',
+        'intro': 'Wholesale surgical instruments, forceps, scissors, needle holders, scalpels, absorbable and non-absorbable sutures, and skin staplers supplied from India to licensed hospital and distributor buyers.',
+        'cross_hub_slug': 'medical-consumables',
+        'cross_hub_name': 'Medical Consumables',
+        'cross_hub_cta': 'Explore Sterile Medical Consumables & Airway Disposables',
+    },
+    'orthopedic-products': {
+        'base_title': 'Orthopedic Braces & Implants Wholesaler',
+        'page_title': 'Orthopedic Products Wholesaler',
+        'description': 'Wholesale orthopedic cervical collars, hinged knee braces, lumbar belts, wrist splints, arm slings, and trauma kits for global distributors.',
+        'h1': 'Orthopedic Braces, Supports & Surgical Kits',
+        'intro': 'Wholesale cervical collars, hinged knee braces, lumbar support belts, wrist splints, clavicular braces, orthopedic bone cement, and trauma kits for international medical distributors and hospitals.',
+        'cross_hub_slug': 'hospital-equipment',
+        'cross_hub_name': 'Hospital Equipment',
+        'cross_hub_cta': 'Explore Hospital Beds, Wheelchairs & Mobility Equipment',
+    },
+}
+
+
 def build_category_seo(category, page_num: int = None) -> dict:
-    """Build Phase 2 SEO metadata for Health Category pages."""
+    """Build Phase 2 / 4B SEO metadata for Health Category pages."""
     name = _clean_text(category.name)
+    slug = (getattr(category, 'slug', '') or '').lower()
     page_suffix = f" (Page {page_num})" if page_num and page_num >= 2 else ''
+    hub = CATEGORY_HUB_OVERRIDES.get(slug)
+
+    if hub:
+        title_base = f"{hub['page_title']}{page_suffix}" if page_suffix else hub['base_title']
+        title = fit_title(title_base, 60)
+        if page_suffix:
+            description = fit_meta_description(f"Page {page_num}: {hub['description']}")
+        else:
+            description = fit_meta_description(hub['description'])
+        return {
+            'seo_title': title,
+            'seo_description': description,
+            'seo_h1': hub['h1'],
+            'seo_intro': hub['intro'],
+            'cross_hub_slug': hub['cross_hub_slug'],
+            'cross_hub_name': hub['cross_hub_name'],
+            'cross_hub_cta': hub['cross_hub_cta'],
+            'seo_og_image': build_absolute_url(category.get_image_url()),
+            'seo_og_type': 'website',
+        }
+
     for label in (f"{name} Wholesale Supplier{page_suffix}", f"{name} Exporter{page_suffix}", f"{name}{page_suffix}"):
         if len(label) + len(BRAND_SUFFIX) <= 60:
             title = f"{label}{BRAND_SUFFIX}"
