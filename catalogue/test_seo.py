@@ -119,6 +119,7 @@ class ComprehensiveSEOTestSuite(TestCase):
             'Disallow: /search/',
             'Disallow: /api/',
             'Sitemap: https://prakash-murex.vercel.app/sitemap.xml',
+            'Sitemap: https://prakash-murex.vercel.app/herbal/sitemap.xml',
         ):
             self.assertIn(expected, body)
 

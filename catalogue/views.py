@@ -957,7 +957,8 @@ def csrf_failure_view(request, reason=''):
 
 @require_GET
 def robots_txt(request):
-    """Serve dynamic robots.txt with SITE_BASE_URL sitemap pointer and Vercel CDN edge caching."""
+    """Serve dynamic robots.txt with SITE_BASE_URL sitemap pointers for PRC SURGICAL and VANMOOL Herbal."""
+    base_url = get_site_base_url()
     lines = [
         'User-agent: *',
         'Allow: /',
@@ -965,7 +966,8 @@ def robots_txt(request):
         'Disallow: /dashboard/',
         'Disallow: /search/',
         'Disallow: /api/',
-        f'Sitemap: {get_site_base_url()}/sitemap.xml',
+        f'Sitemap: {base_url}/sitemap.xml',
+        f'Sitemap: {base_url}/herbal/sitemap.xml',
     ]
     resp = HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
     resp['Cache-Control'] = 'public, s-maxage=3600, stale-while-revalidate=86400'

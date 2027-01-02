@@ -18,27 +18,38 @@ LOCAL_HERBAL_DIST_DIR = Path(
 
 
 def serve_local_herbal_spa(request, path=''):
-    """Local DEBUG-only helper serving the built VANMOOL Herbal SPA under /herbal/."""
+    """Local DEBUG-only helper mirroring Nginx prerendered .html and 404/noindex handling under /herbal/."""
     dist_root = LOCAL_HERBAL_DIST_DIR.resolve()
     if not dist_root.is_dir():
         raise Http404('Local Herbal build directory not found.')
 
     rel_path = (path or '').lstrip('/')
-    if rel_path:
+    if not rel_path:
+        resp = serve(request, 'index.html', document_root=str(dist_root))
+        resp['Cache-Control'] = 'no-cache, must-revalidate'
+        return resp
+
+    for candidate_rel in (rel_path, f'{rel_path.rstrip("/")}.html'):
         try:
-            candidate = (dist_root / rel_path).resolve()
+            candidate = (dist_root / candidate_rel).resolve()
             candidate.relative_to(dist_root)
         except ValueError as exc:
             raise Http404('Invalid path.') from exc
-
         if candidate.is_file():
-            return serve(request, rel_path, document_root=str(dist_root))
-        if rel_path.startswith('assets/'):
-            raise Http404('Herbal asset not found.')
+            resp = serve(request, candidate_rel, document_root=str(dist_root))
+            if not candidate_rel.startswith('assets/'):
+                resp['Cache-Control'] = 'no-cache, must-revalidate'
+            return resp
 
-    response = serve(request, 'index.html', document_root=str(dist_root))
-    response['Cache-Control'] = 'no-cache, must-revalidate'
-    return response
+    if rel_path.startswith('assets/'):
+        raise Http404('Herbal asset not found.')
+
+    not_found_file = dist_root / '404.html'
+    target_rel = '404.html' if not_found_file.is_file() else 'index.html'
+    resp = serve(request, target_rel, document_root=str(dist_root))
+    resp.status_code = 404
+    resp['Cache-Control'] = 'no-cache, must-revalidate'
+    return resp
 
 
 urlpatterns = [
