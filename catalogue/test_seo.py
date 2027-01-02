@@ -548,3 +548,10 @@ class Phase4BSeoHubsTestSuite(TestCase):
         self.assertIn('<link rel="canonical" href="https://prakash-murex.vercel.app/medicines/surgical-mesh-hernia-mesh/">', med_html)
         self.assertIn('Medical Consumables', med_html)
         self.assertIn('Surgical Products', med_html)
+
+        # B2B Wholesale Desk CTA card must use .card-navy (not white .card override) for readable contrast
+        he_html = self.client.get('/health-categories/hospital-equipment/').content.decode('utf-8')
+        self.assertIn('class="card-navy ', he_html)
+        self.assertNotIn('class="card p-5 bg-[#142B45]', he_html)
+        self.assertIn('background-color: #12355B;', he_html)
+        self.assertIn('class="card-navy-cta ', he_html)
